@@ -72,3 +72,17 @@
 .skeleton{display:grid;gap:14px;max-width:980px;margin:0 auto;padding:36px 30px}.skeleton i{display:block;border-radius:12px;background:linear-gradient(90deg,var(--um-surface-container),var(--um-surface-container-high),var(--um-surface-container));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+
+/* Premium finish */
+.page{background:radial-gradient(900px 320px at 50% -80px,color-mix(in srgb,var(--um-primary) 9%,transparent),transparent 70%),var(--um-bg)}
+.heading h1{letter-spacing:-.04em;font-weight:700}
+.sourceCards button{background:var(--um-surface);border:1px solid var(--um-outline);box-shadow:var(--um-elevation-1);transition:transform .16s var(--um-ease-standard),box-shadow .16s var(--um-ease-standard),border-color .16s,background-color .16s}
+.sourceCards button:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--um-elevation-2);border-color:color-mix(in srgb,var(--um-primary) 45%,var(--um-outline))}
+.sourceCards button[aria-pressed=true]{border-color:var(--um-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--um-primary) 16%,transparent),var(--um-elevation-2)}
+.sourceCards button svg{padding:0}
+.form,.extensionAccess,.history{box-shadow:var(--um-elevation-2);border-color:var(--um-outline-variant)}
+.page .primary{background:linear-gradient(135deg,var(--um-primary),color-mix(in srgb,var(--um-primary) 70%,var(--um-secondary)));box-shadow:0 1px 2px rgba(20,22,40,.14),0 8px 18px -8px color-mix(in srgb,var(--um-primary) 70%,transparent);transition:transform .14s var(--um-ease-standard),box-shadow .14s var(--um-ease-standard),filter .14s}
+.page .primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}.page .primary:active:not(:disabled){transform:none}
+.documentPreview,.markdownSource{box-shadow:var(--um-elevation-2)}
+.history li{transition:background-color .14s}.history li:hover{background:var(--um-surface-container)}
+@media(prefers-reduced-motion:reduce){.sourceCards button:hover:not(:disabled),.page .primary:hover:not(:disabled){transform:none}}

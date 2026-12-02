@@ -115,3 +115,8 @@
 .danger:not(:disabled):hover {
   filter: brightness(0.96);
 }
+
+/* Premium finish: soft coloured depth on primary actions, a gentle lift on hover. */
+.filled { box-shadow: 0 1px 2px rgba(20, 22, 40, 0.12), 0 6px 14px -6px color-mix(in srgb, var(--um-primary) 55%, transparent); }
+.filled:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(20, 22, 40, 0.12), 0 10px 20px -8px color-mix(in srgb, var(--um-primary) 60%, transparent); }
+.filled:not(:disabled):active { transform: translateY(0) scale(0.98); }

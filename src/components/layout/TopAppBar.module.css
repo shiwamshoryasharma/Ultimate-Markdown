@@ -153,3 +153,9 @@
   .github { min-width: 40px; min-height: 40px; justify-content: center; }
   .brand { min-width: 40px; min-height: 40px; justify-content: center; }
 }
+
+/* Premium finish: floating bar with a hairline and soft shadow; brand mark lifts on hover. */
+.bar { box-shadow: 0 1px 0 var(--um-outline-variant), 0 10px 24px -18px rgba(20, 22, 40, 0.28); position: relative; z-index: 30; }
+.brand .mark { transition: transform var(--um-duration-normal) var(--um-ease-standard); }
+.brand:hover .mark { transform: rotate(-4deg) scale(1.06); }
+.navItemActive { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--um-primary) 24%, transparent), 0 4px 12px -6px color-mix(in srgb, var(--um-primary) 45%, transparent); }

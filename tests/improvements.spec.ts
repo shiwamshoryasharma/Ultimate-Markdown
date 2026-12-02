@@ -212,7 +212,7 @@ test('manual navigation cards, document jump and top/bottom work in light, dark 
 
 test('settings cards persist preferences, update the live preview and use themed keyboard menus', async ({page}) => {
   await page.goto('/settings')
-  await expect(page.getByRole('navigation', {name:'Settings categories'}).getByRole('button')).toHaveCount(5)
+  await expect(page.getByRole('navigation', {name:'Settings categories'}).getByRole('button')).toHaveCount(6)
   await page.getByRole('button',{name:'Midnight',exact:true}).click()
   await page.getByRole('switch',{name:'Reduce motion'}).click()
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion','true')

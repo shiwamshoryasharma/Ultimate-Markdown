@@ -19,7 +19,7 @@ export function ImageViewer({ src, alt, onClose }: { src: string; alt: string; o
       <a href={src} download target="_blank" rel="noopener noreferrer" aria-label="Download image"><Download size={18} /></a>
       <button type="button" aria-label="Close image viewer" onClick={onClose}><X size={20} /></button>
     </div></div>
-    <div className="um-image-viewer__canvas" data-zoomed={zoom > 100} tabIndex={0} aria-label="Image canvas"><img src={src} alt={alt} style={zoom > 100 ? { width: zoom + '%', maxWidth: 'none', maxHeight: 'none' } : undefined} /></div>
+    <div className="um-image-viewer__canvas" data-zoomed={zoom > 100} tabIndex={0} aria-label="Image canvas"><img src={src} alt={alt} referrerPolicy="no-referrer" style={zoom > 100 ? { width: zoom + '%', maxWidth: 'none', maxHeight: 'none' } : undefined} /></div>
     <span className="um-image-viewer__hint">Zoom to inspect details · Scroll to explore · Esc to close</span>
   </dialog>, document.body)
 }

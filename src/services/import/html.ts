@@ -7,6 +7,36 @@ import { slugify } from '@/services/markdown/slug'
 import { MAX_IMPORT_BYTES, MAX_EXPANDED_DOCX_BYTES } from './limits'
 export const MAX_HTML_BYTES = MAX_IMPORT_BYTES
 const chrome = 'nav, [role="navigation"], [role="banner"], [role="contentinfo"], footer, .sidebar, .sphinxsidebar, .wy-nav-side, .bd-sidebar, .toc, .breadcrumbs, .breadcrumb, .cookie-banner, #cookie-banner, .advertisement, .social-share, .related-posts, .pagination, .headerlink, .version-switcher, .search, .navbar, .site-header, button, [role="button"], #page-context-menu, #page-context-menu-button, #page-context-menu-dropdown, form, input, select'
+const LAZY_SRC = ['data-src', 'data-original', 'data-lazy-src', 'data-lazy', 'data-original-src', 'data-hi-res-src', 'data-full-src']
+const LAZY_SRCSET = ['data-srcset', 'data-lazy-srcset']
+/** Parses a srcset attribute. Candidate URLs may contain commas (CDN transform URLs), so split on whitespace first, not on every comma. */
+export function srcsetCandidates(value: string): { url: string; size: number }[] {
+  const candidates: { url: string; size: number }[] = []
+  let rest = value
+  while (true) {
+    rest = rest.replace(/^[\s,]+/, '')
+    const url = /^\S+/.exec(rest)?.[0]
+    if (!url) break
+    rest = rest.slice(url.length)
+    let descriptor = ''
+    if (!url.endsWith(',')) { descriptor = /^[^,]*/.exec(rest)![0]; rest = rest.slice(descriptor.length) }
+    candidates.push({ url: url.replace(/,+$/, ''), size: parseFloat(descriptor) || 1 })
+  }
+  return candidates
+}
+/** Prefers the largest candidate up to 2560 px / 2x, so embedded copies stay within the image size limit. */
+export function pickSrcset(value: string): string | undefined {
+  const candidates = srcsetCandidates(value)
+  const fitting = candidates.filter(candidate => candidate.size <= 2560).sort((a, b) => b.size - a.size)
+  return (fitting[0] ?? candidates.sort((a, b) => a.size - b.size)[0])?.url
+}
+/** A page's <base href> changes how relative image and link URLs resolve, so honour it against the final (post-redirect) page URL. */
+export function documentBase(html: string, pageUrl?: string): string | undefined {
+  if (!pageUrl) return undefined
+  const match = /<base\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(html.slice(0, 100000))
+  const href = match?.[1] ?? match?.[2] ?? match?.[3]
+  try { return href ? new URL(href, pageUrl).href : pageUrl } catch { return pageUrl }
+}
 export function safeImportHtml(html: string): string {
   // Read modern image candidates from sanitized, detached HTML before removing
   // loading hints. No source scripts/styles or custom elements are activated.
@@ -15,7 +45,7 @@ export function safeImportHtml(html: string): string {
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'form', 'button', 'textarea', 'select', 'video', 'audio'],
     FORBID_CONTENTS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'button', 'textarea', 'select', 'video', 'audio'],
     FORBID_ATTR: ['style', 'autofocus', 'formaction', 'background'],
-    ADD_ATTR: ['data-src', 'data-original', 'data-lazy-src', 'data-srcset'],
+    ADD_ATTR: [...LAZY_SRC, ...LAZY_SRCSET],
     ALLOW_DATA_ATTR: false,
   })
   const parsed=new DOMParser().parseFromString(sanitized,'text/html')
@@ -28,11 +58,10 @@ export function safeImportHtml(html: string): string {
     svg.replaceWith(img)
   }
   for(const img of parsed.querySelectorAll('img')) {
-    const srcset=img.getAttribute('data-srcset') || img.getAttribute('srcset') || img.closest('picture')?.querySelector('source[srcset]')?.getAttribute('srcset') || ''
-    const candidates=srcset.split(',').map(part=>{const [url,hint]=part.trim().split(/\s+/);return {url,size:parseFloat(hint)||1}}).filter(c=>c.url).sort((a,b)=>b.size-a.size)
-    const selected=candidates[0]?.url || img.getAttribute('data-src') || img.getAttribute('data-original') || img.getAttribute('data-lazy-src') || img.getAttribute('src')
-    if(selected) img.setAttribute('src',selected)
-    for(const attr of ['srcset','data-srcset','data-src','data-original','data-lazy-src','loading']) img.removeAttribute(attr)
+    const srcset=LAZY_SRCSET.map(name=>img.getAttribute(name)).find(Boolean) || img.getAttribute('srcset') || img.closest('picture')?.querySelector('source[srcset]')?.getAttribute('srcset') || ''
+    const selected=pickSrcset(srcset) || LAZY_SRC.map(name=>img.getAttribute(name)).find(value=>value&&!/^data:/i.test(value.trim())) || img.getAttribute('src')
+    if(selected) img.setAttribute('src',selected.trim())
+    for(const attr of ['srcset','sizes','loading',...LAZY_SRC,...LAZY_SRCSET]) img.removeAttribute(attr)
   }
   parsed.querySelectorAll('source').forEach(el=>el.remove())
   parsed.querySelectorAll('input').forEach(el=>{
@@ -81,6 +110,13 @@ function converter() {
     const caption = table.caption ? td.turndown(table.caption.innerHTML).trim() : ''
     return '\n\n' + (caption ? caption + '\n\n' : '') + lines.join('\n') + '\n\n'
   } })
+  td.addRule('image', { filter: 'img', replacement: (_content, node) => {
+    const el = node as HTMLElement, src = el.getAttribute('src') ?? ''
+    if (!src) return ''
+    const alt = (el.getAttribute('alt') ?? '').replace(/\s+/g, ' ').replace(/[[\]\\]/g, '\\$&').trim(), title = el.getAttribute('title')?.replace(/"/g, '\\"')
+    // Raw ")" or spaces in a URL would end the Markdown destination early and break the image.
+    return `![${alt}](${src.replace(/[()\s<>]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))}${title ? ` "${title}"` : ''})`
+  } })
   td.addRule('caption', { filter: node=>node.nodeName.toLowerCase()==='figcaption'||(node as Element).classList?.contains('caption'), replacement: content => `\n\n*${content.trim()}*\n\n` })
   td.addRule('taskMarker', {filter:node=>(node as Element).classList?.contains('um-import-task'),replacement:(_content,node)=>node.textContent||''})
   // Keep sanitized semantic structures that have no faithful Markdown syntax.
@@ -107,6 +143,7 @@ function typeOf(el: Element): ImportBlockType | null {
 }
 export function parseHtml(html: string, source: ImportedDocument['source'], options: { includeImages: boolean; extractMain?: boolean; generated?: boolean } = { includeImages: true }): ImportedDocument {
   if (new TextEncoder().encode(html).length > (options.generated?MAX_EXPANDED_DOCX_BYTES:MAX_HTML_BYTES)) throw new Error('HTML exceeds the 200 MiB import limit.')
+  const base = documentBase(html, source.url)
   const originalHtml = safeImportHtml(html)
   const parsed = new DOMParser().parseFromString(originalHtml, 'text/html')
   if (parsed.querySelectorAll('*').length > 500000) throw new Error('This page has too many elements. Import a smaller article or saved HTML section.')
@@ -122,19 +159,20 @@ export function parseHtml(html: string, source: ImportedDocument['source'], opti
   root.querySelectorAll('a[aria-label="Navigate to header"], a[aria-label="Link to this heading"], a.header-anchor, a.heading-anchor').forEach(el=>el.remove())
   root.querySelectorAll('a').forEach(el=>{if(/^is this page helpful\??$/i.test(el.textContent?.trim()||''))el.remove()})
   if (removed) warnings.push(`${removed} navigation/control elements removed. Original view retains the safe source representation.`)
-  const title = root.querySelector('h1')?.textContent?.trim() || parsed.querySelector('title')?.textContent?.trim() || source.name.replace(/\.(html?|docx|xlsx|txt|pdf)$/i,'') || 'Imported document'
+  const title = root.querySelector('h1')?.textContent?.trim() || parsed.querySelector('title')?.textContent?.trim() || source.name.replace(/\.(html?|docx?|xlsx|txt|pdf)$/i,'') || 'Imported document'
   const slugs = new Map<string,number>(), ids = new Map<string,string>()
   root.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(el => { const slug = slugify(el.textContent ?? '', slugs); const old = el.id || el.closest('section[id]')?.id; if (old) ids.set(old, slug) })
   for (const a of root.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href')!
     if (href.startsWith('#')) { let id=href.slice(1); try { id=decodeURIComponent(id) } catch { /* retain for review */ } a.setAttribute('href', '#' + (ids.get(id) ?? id)); continue }
-    if (source.url) { try { a.setAttribute('href', new URL(href, source.url).href) } catch { a.removeAttribute('href') } }
+    if (base) { try { a.setAttribute('href', new URL(href, base).href) } catch { a.removeAttribute('href') } }
   }
   root.querySelectorAll('img').forEach(img => {
     if (!options.includeImages) { img.remove(); return }
-    const src = img.getAttribute('src') || ''
-
-    if (source.url && src && !src.startsWith('data:')) { try { img.setAttribute('src', new URL(src, source.url).href) } catch { /* validation below */ } }
+    const src = (img.getAttribute('src') || '').trim()
+    // 1x1 tracking pixels are not content and would only show as broken images.
+    if (img.getAttribute('width') === '1' && img.getAttribute('height') === '1') { img.remove(); return }
+    if (base && src && !src.startsWith('data:')) { try { img.setAttribute('src', new URL(src, base).href) } catch { /* validation below */ } }
     if (src.startsWith('data:') && !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,/i.test(src)) { img.removeAttribute('src'); warnings.push('Unsupported embedded image removed; use PNG, JPEG, GIF or WebP.') }
   })
   const td = converter(), id = crypto.randomUUID(), blocks: ImportBlock[] = []

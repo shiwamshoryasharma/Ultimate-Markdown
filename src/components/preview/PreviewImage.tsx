@@ -7,6 +7,7 @@ import { ImageViewer } from './ImageViewer'
 import { useDocumentStore } from '@/stores/documentStore'
 import { attachImage } from '@/services/filesystem/attachImage'
 import { releaseLocalAsset, resolveLocalAsset } from '@/services/filesystem'
+import { recoverImage } from '@/services/markdown/recoverImage'
 import { LinkedImageContext, usePreviewContext } from './PreviewContext'
 import styles from './PreviewImage.module.css'
 
@@ -25,7 +26,8 @@ export function PreviewImage({ src, alt, node: _node, ...rest }: ImgProps & Extr
   const linked = useContext(LinkedImageContext)
   const captions = useSettingsStore(state => state.preview.imageCaptions)
   const matches = result?.src === src && result?.path === documentPath && result?.workspace === workspace
-  const resolvedSrc = src && isRemote(src) ? src : matches ? result?.url : undefined
+  // A recovered copy (data URL) replaces the remote URL only after the browser failed to load it.
+  const resolvedSrc = matches && result?.url ? result.url : src && isRemote(src) ? src : matches ? result?.url : undefined
   const missing = matches && result?.missing || !!src && !isRemote(src) && !workspace
   useEffect(() => {
     if (!src || isRemote(src) || !workspace) return
@@ -43,6 +45,7 @@ export function PreviewImage({ src, alt, node: _node, ...rest }: ImgProps & Extr
       <span className={styles.missing} title={`Image not found: ${src}`}>
         <ImageOff aria-hidden="true" />
         {alt || 'Missing image'}
+        {src && isRemote(src) && /^(https?:)?\/\//i.test(src) && <a href={src} target="_blank" rel="noopener noreferrer">Open original</a>}
         {src && !isRemote(src) && <button type="button" onClick={() => {
           const state = useDocumentStore.getState()
           const current = state.activeId ? state.documents.get(state.activeId) : undefined
@@ -57,8 +60,14 @@ export function PreviewImage({ src, alt, node: _node, ...rest }: ImgProps & Extr
     return <span className={styles.placeholder} aria-hidden="true" />
   }
 
+  // Remote failures (hotlink protection, blocked formats) get one recovery attempt; local failures stay "missing".
+  const failed = () => {
+    const settle = (url?: string) => setResult({ src: src || '', path: documentPath, workspace, url, missing: !url })
+    if (!src || !isRemote(src) || /^(data|blob):/i.test(src) || (matches && result?.url)) { settle(); return }
+    recoverImage(src).then(settle, () => settle())
+  }
   const compact = Number(rest.width) > 0 && Number(rest.width) <= 32 || src?.startsWith('data:image/svg+xml;') && !alt
-  const picture = <img {...rest} src={resolvedSrc} alt={alt} loading="lazy" className={compact ? styles.icon : styles.image} onError={() => setResult({ src: src || '', path: documentPath, workspace, missing: true })} />
+  const picture = <img {...rest} src={resolvedSrc} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className={compact ? styles.icon : styles.image} onError={failed} />
   if (linked || compact) return picture
   return <span className="um-image-card">
     <button ref={trigger} type="button" className="um-image-card__open" aria-label={`Expand image: ${alt || 'Untitled image'}`} onClick={() => setViewing(true)}>{picture}<span className="um-image-card__badge"><Maximize2 size={14} />Expand image</span></button>

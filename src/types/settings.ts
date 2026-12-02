@@ -35,6 +35,8 @@ export interface ExportSettings {
 export interface StorageSettings {
   keepDrafts: boolean
   keepHistory: boolean
+  /** Let URL import fall back to a public relay when a page cannot be fetched directly (the page address is sent to that relay). */
+  webRelay: boolean
 }
 
 export interface AppSettings {
@@ -70,5 +72,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
     documentTitle: '',
     showPageNumbers: true,
   },
-  storage: { keepDrafts: false, keepHistory: false },
+  storage: { keepDrafts: false, keepHistory: false, webRelay: true },
 }

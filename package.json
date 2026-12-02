@@ -14,7 +14,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "playwright test",
-    "test:web": "node tests/static-host.mjs"
+    "test:web": "node tests/static-host.mjs",
+    "test:api": "node --test tests/fetch-function.test.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

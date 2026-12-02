@@ -86,3 +86,15 @@
 .documentPreview,.markdownSource{box-shadow:var(--um-elevation-2)}
 .history li{transition:background-color .14s}.history li:hover{background:var(--um-surface-container)}
 @media(prefers-reduced-motion:reduce){.sourceCards button:hover:not(:disabled),.page .primary:hover:not(:disabled){transform:none}}
+
+/* URL import panel: compact, calm, and honest that nothing needs installing. */
+.extensionAccess{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;padding:14px 18px;border-radius:14px;background:color-mix(in srgb,var(--um-primary) 4%,var(--um-surface));border:1px solid var(--um-outline-variant)}
+.accessIcon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--um-primary-container);color:var(--um-on-primary-container)}
+.accessText{min-width:0}.accessText strong{font-size:13px}.extensionAccess .accessText p{margin:2px 0 0;font-size:12px;line-height:1.55}
+.extensionActions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px}
+.extensionActions button{border:1px solid var(--um-outline);border-radius:10px;background:var(--um-surface);color:var(--um-text);padding:7px 12px;font:inherit;font-size:12px;font-weight:600}
+.extensionActions a{font-size:12px;color:var(--um-text-secondary);text-decoration:underline;text-underline-offset:3px}.extensionActions a:hover{color:var(--um-primary)}
+.accessSteps{grid-column:1/-1;margin-top:4px;padding-top:10px;border-top:1px solid var(--um-outline-variant);color:var(--um-text-secondary)}
+.accessSteps summary{font-size:12px;font-weight:600}.accessSteps ol{margin:8px 0 4px;padding-left:20px;font-size:12px}.accessSteps li{margin:5px 0}.accessSteps p{font-size:12px}
+.extensionAccess>[role=alert]{grid-column:1/-1;color:var(--um-danger)}
+@media(max-width:640px){.extensionAccess{grid-template-columns:auto 1fr}.extensionActions{grid-column:1/-1;justify-content:flex-start}}

@@ -165,14 +165,14 @@
 @media(max-width:1180px){.palette kbd{display:none}.palette{padding:8px}}
 @media(pointer:coarse){.palette{min-width:40px;min-height:40px;justify-content:center}}
 
-/* Laptop widths: keep every primary tab visible next to the workspace tools. */
+/* Workspace tools share the bar: below laptop widths the secondary labels collapse so every tab stays visible. */
 @media (min-width: 1080px) and (max-width: 1600px) {
-  .palette kbd { display: none; }
-  .palette { padding: 8px; }
-  .github span { display: none; }
-  .github { padding: 8px; }
+  .dense .palette kbd { display: none; }
+  .dense .palette { padding: 8px; }
+  .dense .github span { display: none; }
+  .dense .github { padding: 8px; }
 }
 @media (min-width: 1080px) and (max-width: 1500px) {
-  .wordmark { display: none; }
+  .dense .wordmark { display: none; }
 }
 .nav { flex: 0 0 auto; }

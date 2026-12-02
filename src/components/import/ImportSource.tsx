@@ -81,7 +81,8 @@ export function ImportSource() {
   }
   const replaceSession=()=>!useImportStore.getState().session || confirm({title:'Replace this import review?',description:'Importing another document will replace your current review, including unsaved block changes.',confirmLabel:'Replace review',cancelLabel:'Keep reviewing'})
   const requestOnPaste = (value: string) => {
-    if (kind !== 'url' && kind !== 'site' || getExtensionStatus().approved) return
+    // Only the optional extension asks for per-visit approval; without it pages download directly or through the relay.
+    if (kind !== 'url' && kind !== 'site' || !getExtensionStatus().installed || getExtensionStatus().approved) return
     try { canonicalUrl(value.trim()) } catch { return }
     void authorizeExtension().catch(reason => setError(reason instanceof Error ? reason.message : 'Could not connect the extension.'))
   }

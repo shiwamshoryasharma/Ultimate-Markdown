@@ -18,7 +18,7 @@ const sections = [
   { id: 'reading', title: 'Reading', detail: 'Type & tables', icon: BookOpen, color: 'teal' },
   { id: 'media', title: 'Media', detail: 'Images & video', icon: Image, color: 'rose' },
   { id: 'export', title: 'Export', detail: 'Page defaults', icon: FileOutput, color: 'amber' },
-  { id: 'storage', title: 'Storage', detail: 'Drafts & history', icon: HardDrive, color: 'blue' },
+  { id: 'storage', title: 'Storage', detail: 'Drafts, history & relay', icon: HardDrive, color: 'blue' },
 ] as const
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <div className={styles.field}><div><strong>{label}</strong>{hint && <small>{hint}</small>}</div>{children}</div>
@@ -70,7 +70,8 @@ export function SettingsPage() {
       {active === 'storage' && <div className={styles.fields}>
         <Field label="Recover unsaved drafts" hint="Keeps text you have not saved on this device, so a reload or crash does not lose it."><Toggle label="Recover unsaved drafts" checked={storage.keepDrafts} onChange={value => updateStorageSettings({ keepDrafts: value })} /></Field>
         <Field label="Keep conversion history" hint="Stores the Markdown of your recent conversions on this device."><Toggle label="Keep conversion history" checked={storage.keepHistory} onChange={value => updateStorageSettings({ keepHistory: value })} /></Field>
-        <div className={styles.tip}><HardDrive size={20} /><p>Both are off by default. Nothing is uploaded, and turning a switch off deletes what was stored.</p></div>
+        <Field label="Web relay for URL import" hint="If a site blocks direct downloads, fetch it through a public relay. The page address (not your documents) is sent to that relay."><Toggle label="Web relay for URL import" checked={storage.webRelay} onChange={value => updateStorageSettings({ webRelay: value })} /></Field>
+        <div className={styles.tip}><HardDrive size={20} /><p>Drafts and history are off by default. Nothing is uploaded, and turning a switch off deletes what was stored.</p></div>
       </div>}
       </section>
       <aside className={styles.preview}><div className={styles.previewTitle}><Eye size={17} /><strong>Live reading preview</strong><span>LIVE</span></div><MarkdownPreview content={sample} documentPath="settings-preview.md" workspace={null} fontSize={preview.fontSize} contentWidth={preview.contentWidth} /><div className={styles.previewFooter}><Type size={14} />{preview.fontSize}px<Table2 size={14} />{preview.tableDensity} tables</div></aside>

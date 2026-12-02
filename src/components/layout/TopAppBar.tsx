@@ -33,7 +33,7 @@ interface TopAppBarProps {
 
 export function TopAppBar({ actions }: TopAppBarProps) {
   return (
-    <header className={styles.bar}>
+    <header className={clsx(styles.bar, actions && styles.dense)}>
       <Link to="/" className={styles.brand} aria-label="Ultimate Markdown home">
         <img className={styles.mark} src={`${import.meta.env.BASE_URL}ultimate-markdown-logo.png`} alt="" width="36" height="36" />
         <span className={styles.wordmark}>Ultimate Markdown</span>

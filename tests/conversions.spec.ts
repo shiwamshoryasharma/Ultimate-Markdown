@@ -151,3 +151,14 @@ test('drafts are recovered only after opting in', async ({ page, context }) => {
   await reopened.getByRole('button', { name: /Restore draft/ }).click()
   await expect(reopened.locator('.cm-content').first()).toContainText('Draft I must not lose')
 })
+
+test('the landing page offers conversion to Markdown and opens the chosen source', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Convert to Markdown' })).toBeVisible()
+  await page.getByRole('button', { name: /PDF to Markdown/ }).click()
+  await expect(page.getByRole('heading', { name: 'Import to Markdown' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^PDF/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Convert to Markdown', exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: 'Import to Markdown' })).toBeVisible()
+})

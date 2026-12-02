@@ -4,6 +4,7 @@ import { ExtensionAccess } from './ExtensionAccess'
 import { authorizeExtension, getExtensionStatus } from '@/services/import/extension'
 import { resolveImportAssets } from '@/services/import/assets'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { FileCode2, FileText, Globe, Network, BookOpen, Sheet, AlignLeft } from 'lucide-react'
 import { parseHtml, canonicalUrl, MAX_HTML_BYTES } from '@/services/import/html'
 import { importDocx } from '@/services/import/docx'
@@ -25,7 +26,9 @@ const sources = [
 ] as const
 export function ImportSource() {
   const confirm=useConfirmation()
-  const [kind,setKind]=useState<typeof sources[number]['id']>('url')
+  const [params]=useSearchParams()
+  // The landing page deep-links to a source, e.g. /import?source=pdf
+  const [kind,setKind]=useState<typeof sources[number]['id']>(()=>sources.find(item=>item.id===params.get('source'))?.id??'url')
   const [url,setUrl]=useState(''), [html,setHtml]=useState(''), [files,setFiles]=useState<File[]>([]), [dragging,setDragging]=useState(false)
   const file=files[0]??null
   const [images,setImages]=useState<File[]>([]), [busy,setBusy]=useState(false), [error,setError]=useState('')

@@ -1,0 +1,10 @@
+.page { display: grid; gap: var(--um-space-4); width: min(100%, 1240px); margin: 0 auto; padding: var(--um-space-8) var(--um-space-6); }
+.page i, .cards i { display: block; border-radius: var(--um-radius-sm); background: linear-gradient(90deg, var(--um-surface-container) 25%, var(--um-surface-container-high) 50%, var(--um-surface-container) 75%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+.eyebrow { width: 120px; height: 12px; }
+.title { width: min(420px, 70%); height: 38px; }
+.line { width: min(560px, 90%); height: 16px; }
+.cards { display: flex; flex-wrap: wrap; gap: var(--um-space-2); }
+.cards i { width: 140px; height: 48px; }
+.panel { height: 132px; border-radius: var(--um-radius-md); }
+@keyframes shimmer { from { background-position: 300% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .page i, .cards i { animation: none; } }

@@ -111,3 +111,11 @@ input[type=checkbox]:disabled{cursor:default}
 *{scrollbar-width:thin;scrollbar-color:var(--um-outline) transparent}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--um-outline);border:2px solid transparent;background-clip:padding-box;border-radius:20px}::-webkit-scrollbar-thumb:hover{background:var(--um-text-secondary);border:2px solid transparent;background-clip:padding-box}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto}button:focus-visible{outline:2px solid Highlight}}
+
+/* Polish: calmer touch feedback, balanced headings, steadier numerals, no accidental pull-to-refresh. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-y: none; }
+button, a, summary, select, label, [role='button'], [role='switch'] { -webkit-tap-highlight-color: transparent; }
+button, summary, select, [role='button'], [role='switch'] { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+::placeholder { color: var(--um-text-tertiary); opacity: 1; }
+footer span, [class*='resultMeta'] { font-variant-numeric: tabular-nums; }

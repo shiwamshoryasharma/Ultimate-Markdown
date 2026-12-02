@@ -12,7 +12,7 @@ export interface ImportBlock {
 export interface ImportedDocument {
   id: string
   title: string
-  source: { type: 'url' | 'docx' | 'html' | 'pdf' | 'txt' | 'xlsx'; name: string; url?: string }
+  source: { type: 'url' | 'docx' | 'doc' | 'html' | 'pdf' | 'txt' | 'xlsx'; name: string; url?: string }
   originalHtml: string
   blocks: ImportBlock[]
   warnings: string[]

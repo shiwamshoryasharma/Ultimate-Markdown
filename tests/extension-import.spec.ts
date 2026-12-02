@@ -1,3 +1,4 @@
+import { openImportRoute } from './helpers'
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { Document, Packer, Paragraph, HeadingLevel } from 'docx'
@@ -53,6 +54,8 @@ async function companionState(page: Page) {
 
 async function preventBackend(page: Page) {
   const requests: string[] = []
+  // Keep the suite hermetic: no relay or direct download may reach the real network.
+  await page.route(/corsproxy\.io|allorigins\.win|\.example\.(com|org)\//, route => route.abort())
   await page.route('**/api/import', async route => {
     requests.push(route.request().url())
     await route.fulfill({ status: 404, body: 'Static hosting has no import server.' })
@@ -81,7 +84,7 @@ test('URL import downloads through the companion, converts locally and reuses ap
   expect(readFileSync((await (await download).path())!, 'utf8')).toContain('**local Markdown**')
   await closeReview(page)
   await page.getByRole('link', { name: 'Home', exact: true }).click()
-  await page.getByRole('link', { name: 'Import', exact: true }).click()
+  await openImportRoute(page)
   await expect(page.getByRole('button', { name: 'End URL session', exact: true })).toBeVisible()
   await page.getByLabel('Page URL', { exact: true }).fill('https://another.example.org/second')
   await page.getByRole('button', { name: 'Convert to Markdown', exact: true }).click()

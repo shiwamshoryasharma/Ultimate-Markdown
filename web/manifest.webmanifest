@@ -2,13 +2,24 @@
   "id": "./",
   "name": "Ultimate Markdown",
   "short_name": "Ultimate MD",
+  "description": "Read, write, style and export Markdown, and convert webpages and documents to Markdown. Everything runs in your browser.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "theme_color": "#191b29",
   "background_color": "#191b29",
+  "categories": ["productivity", "utilities"],
   "icons": [
-    { "src": "./icon-192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512" }
+    { "src": "./icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "./icon-maskable-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "./icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Open workspace", "short_name": "Workspace", "url": "./#/workspace", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Import to Markdown", "short_name": "Import", "url": "./#/import", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Export with Converter", "short_name": "Converter", "url": "./#/converter", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
   ]
 }

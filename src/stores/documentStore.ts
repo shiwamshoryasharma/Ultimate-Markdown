@@ -197,3 +197,15 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 }))
+
+/** Adds an editable, never-saved document (imports, restored drafts) and returns its id. */
+export function addUnsavedDocument(name: string, content: string, embeddedAssets?: Record<string, string>, makeActive = true): string {
+  const id = `import:${crypto.randomUUID()}`
+  const node: FileNode = { kind: 'file', id, name, path: name, extension: name.split('.').at(-1)!.toLowerCase(), origin: 'file', standalone: true, embeddedAssets }
+  useDocumentStore.setState((state) => {
+    const documents = new Map(state.documents)
+    documents.set(id, { id, node, content, originalContent: '', loadedAt: Date.now(), isNew: true })
+    return { documents, order: [...state.order, id], activeId: makeActive ? id : state.activeId }
+  })
+  return id
+}

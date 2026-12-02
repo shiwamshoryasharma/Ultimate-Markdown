@@ -10,6 +10,8 @@ export interface EditorSettings {
   wordWrap: boolean
   tabSize: number
   showLineNumbers: boolean
+  /** Pasting rich content (web pages, Word, Excel) inserts Markdown instead of flat text. */
+  smartPaste: boolean
 }
 
 export interface PreviewSettings {
@@ -29,11 +31,20 @@ export interface ExportSettings {
   showPageNumbers: boolean
 }
 
+/** Local persistence is opt-in: document text is only kept on this device when the user turns these on. */
+export interface StorageSettings {
+  keepDrafts: boolean
+  keepHistory: boolean
+  /** Let URL import fall back to a public relay when a page cannot be fetched directly (the page address is sent to that relay). */
+  webRelay: boolean
+}
+
 export interface AppSettings {
   theme: ThemeMode
   editor: EditorSettings
   preview: PreviewSettings
   export: ExportSettings
+  storage: StorageSettings
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -44,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     wordWrap: true,
     tabSize: 2,
     showLineNumbers: true,
+    smartPaste: true,
   },
   preview: {
     fontSize: 16,
@@ -60,4 +72,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
     documentTitle: '',
     showPageNumbers: true,
   },
+  storage: { keepDrafts: false, keepHistory: false, webRelay: true },
 }

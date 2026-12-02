@@ -115,11 +115,11 @@
 }
 .mark{object-fit:contain;background:transparent;border-radius:0}
 @media(max-width:720px){.bar{height:auto;min-height:62px;flex-wrap:wrap;gap:6px 10px;padding:8px 12px}.brand{order:0}.nav{order:1;flex:1;overflow:visible}.navItem{flex:none}.actions{order:2;width:100%;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--um-outline-variant);padding-top:6px}.navItem span{display:inline;font-size:10px}.navItem{width:auto;padding:0 8px;gap:5px}.mark{width:30px;height:30px}.navItem svg{width:15px;height:15px}}
-.github{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 11px;border-radius:12px;border:1px solid var(--um-outline-variant);color:var(--um-text);text-decoration:none;font-size:12px;font-weight:650;background:var(--um-surface-container)}.github:hover{color:var(--um-primary);border-color:var(--um-primary)}.github svg{flex:none}@media(max-width:1080px){.github span{display:none}.github{padding:8px}}
+.github{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 11px;border-radius:12px;border:1px solid var(--um-outline-variant);color:var(--um-text);text-decoration:none;font-size:12px;font-weight:650;background:var(--um-surface-container)}.github:hover{color:var(--um-primary);background:var(--um-surface-container-high)}.github svg{flex:none}@media(max-width:1080px){.github span{display:none}.github{padding:8px}}
 @media (max-width: 719px) {
   .bar { padding: 6px 10px; min-height: 48px; flex-wrap: nowrap; gap: 8px; }
   .bar .actions { width: auto; flex: 1; min-width: 0; flex-wrap: nowrap; border: 0; padding: 0; gap: 3px; overflow-x: auto; justify-content: safe flex-end; }
-  .bar .nav { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4,1fr); padding: 4px 8px max(4px,env(safe-area-inset-bottom)); background: var(--um-surface); border-top: 1px solid var(--um-outline-variant); }
+  .bar .nav { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px 8px max(4px,env(safe-area-inset-bottom)); background: var(--um-surface); border-top: 1px solid var(--um-outline-variant); }
   .bar .navItem { flex-direction: column; gap: 2px; height: 48px; width: 100%; border-radius: 12px; }
   .bar .navItem span { font-size: 12px; }
   .bar .navItem svg { width: 18px; height: 18px; }
@@ -137,3 +137,54 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--um-primary) 20%,transparent);
 }
 .navItem:focus-visible { outline: 2px solid var(--um-primary); outline-offset: -2px; }
+
+/* Notches, rounded corners and the on-screen keyboard. */
+@media (max-width: 719px) {
+  .bar .nav { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  :global(html[data-keyboard='open']) .bar .nav { display: none; }
+}
+@media (min-width: 720px) and (max-width: 1079px), (min-width: 1080px) and (max-width: 1370px) and (pointer: coarse) {
+  .bar .nav { width: calc(80px + env(safe-area-inset-left)); padding-left: calc(5px + env(safe-area-inset-left)); }
+}
+.install{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--um-primary) 35%,transparent);background:var(--um-primary-container);color:var(--um-on-primary-container);font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background-color var(--um-duration-fast) var(--um-ease-standard),border-color var(--um-duration-fast) var(--um-ease-standard)}
+.install:hover{filter:brightness(1.1)}.install svg{flex:none}
+@media(max-width:1080px){.install span{display:none}.install{padding:8px}}
+@media (pointer: coarse) {
+  .github { min-width: 40px; min-height: 40px; justify-content: center; }
+  .brand { min-width: 40px; min-height: 40px; justify-content: center; }
+}
+
+/* Premium finish: floating bar with a hairline and soft shadow; brand mark lifts on hover. */
+.bar { box-shadow: 0 1px 0 var(--um-outline-variant), 0 10px 24px -18px rgba(20, 22, 40, 0.28); position: relative; z-index: 30; }
+.brand .mark { transition: transform var(--um-duration-normal) var(--um-ease-standard); }
+.brand:hover .mark { transform: rotate(-4deg) scale(1.06); }
+.navItemActive { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--um-primary) 24%, transparent), 0 4px 12px -6px color-mix(in srgb, var(--um-primary) 45%, transparent); }
+
+.palette{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 11px;border-radius:12px;border:1px solid var(--um-outline-variant);background:var(--um-surface-container);color:var(--um-text-secondary);font:inherit;cursor:pointer;transition:border-color var(--um-duration-fast) var(--um-ease-standard),color var(--um-duration-fast) var(--um-ease-standard)}
+.palette:hover{color:var(--um-primary);background:var(--um-surface-container-high)}.palette kbd{font:600 11px/1.4 var(--um-font-sans);padding:1px 6px;border-radius:6px;background:var(--um-surface);border:1px solid var(--um-outline)}
+@media(max-width:1180px){.palette kbd{display:none}.palette{padding:8px}}
+@media(pointer:coarse){.palette{min-width:40px;min-height:40px;justify-content:center}}
+
+/* Workspace tools share the bar: below laptop widths the secondary labels collapse so every tab stays visible. */
+@media (min-width: 1080px) and (max-width: 1600px) {
+  .dense .palette kbd { display: none; }
+  .dense .palette { padding: 8px; }
+  .dense .github span { display: none; }
+  .dense .github { padding: 8px; }
+}
+@media (min-width: 1080px) and (max-width: 1500px) {
+  .dense .wordmark { display: none; }
+}
+.nav { flex: 0 0 auto; }
+
+/* Desktop: brand on the left corner, navigation truly centred, global controls on the right corner. */
+@media (min-width: 1280px) and (pointer: fine), (min-width: 1371px) {
+  .bar:not(.dense) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--um-space-6); }
+  .bar:not(.dense) .brand { justify-self: start; }
+  .bar:not(.dense) .nav { justify-self: center; flex: none; }
+  .bar:not(.dense) .actions { justify-self: end; }
+}
+/* Pages with their own tools: the tabs sit centred in the space between the brand and the right-hand controls. */
+@media (min-width: 1080px) {
+  .dense .nav { flex: 0 0 auto; margin-inline: auto; }
+}

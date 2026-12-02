@@ -1,0 +1,1 @@
+function e(e,t){let n=e.toLowerCase().trim().replace(/[`*_~[\]()]/g,``).replace(/[^\p{L}\p{N}\- ]+/gu,``).trim().replace(/\s+/g,`-`);n||=`section`;let r=t.get(n)??0;return t.set(n,r+1),r===0?n:`${n}-${r}`}export{e as t};

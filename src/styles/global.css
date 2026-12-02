@@ -53,9 +53,8 @@ button {
 }
 
 /* Slim, unobtrusive scrollbars in the One UI spirit */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--um-outline) transparent;
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--um-outline) transparent; }
 }
 
 *::-webkit-scrollbar {
@@ -108,6 +107,32 @@ input[type=checkbox]:checked{background:var(--um-primary);border-color:var(--um-
 input[type=checkbox]:checked::after{content:'';display:block;width:8px;height:4px;border-left:2px solid var(--um-on-primary);border-bottom:2px solid var(--um-on-primary);transform:rotate(-45deg) translateY(-1px)}
 input[type=checkbox]:focus-visible{outline:2px solid var(--um-primary);outline-offset:3px}
 input[type=checkbox]:disabled{cursor:default}
-*{scrollbar-width:thin;scrollbar-color:var(--um-outline) transparent}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--um-outline);border:2px solid transparent;background-clip:padding-box;border-radius:20px}::-webkit-scrollbar-thumb:hover{background:var(--um-text-secondary);border:2px solid transparent;background-clip:padding-box}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto}button:focus-visible{outline:2px solid Highlight}}
+
+/* Polish: calmer touch feedback, balanced headings, steadier numerals, no accidental pull-to-refresh. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-y: none; }
+button, a, summary, select, label, [role='button'], [role='switch'] { -webkit-tap-highlight-color: transparent; }
+button, summary, select, [role='button'], [role='switch'] { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+::placeholder { color: var(--um-text-tertiary); opacity: 1; }
+footer span, [class*='resultMeta'] { font-variant-numeric: tabular-nums; }
+
+/* Premium finish: crisper headings and a soft focus halo on text fields. */
+h1 { letter-spacing: -0.03em; }
+h2, h3 { letter-spacing: -0.015em; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible, textarea:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--um-primary) 16%, transparent); border-color: var(--um-primary); }
+
+/* Custom scrollbars (Chromium/Safari): rounded thumb, no arrow buttons, visible on hover and while scrolling. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--um-text-tertiary) 45%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--um-text-secondary) 70%, transparent); border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:active { background: var(--um-primary); border: 3px solid transparent; background-clip: padding-box; }
+
+/* File pickers: the browser's grey "Choose Files" button is replaced by a themed one. */
+input[type=file] { color: var(--um-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 10px; background: var(--um-primary-container); color: var(--um-on-primary-container); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: background-color var(--um-duration-fast) var(--um-ease-standard), filter var(--um-duration-fast) var(--um-ease-standard); }
+input[type=file]::file-selector-button:hover { filter: brightness(0.96); }

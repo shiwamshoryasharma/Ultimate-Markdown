@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Check, Code2, Columns2, Eye, FileOutput, Image, Keyboard, Laptop, Moon, Palette, RotateCcw, SlidersHorizontal, Sparkles, Sun, Table2, Type, Volume2, WandSparkles } from 'lucide-react'
+import { BookOpen, Check, Code2, Columns2, Eye, FileOutput, HardDrive, Image, Keyboard, Laptop, Moon, Palette, RotateCcw, SlidersHorizontal, Sparkles, Sun, Table2, Type, Volume2, WandSparkles } from 'lucide-react'
 import { InstallApp } from '@/components/common/InstallApp'
 import { Select } from '@/components/common/Select'
 import { AppShell } from '@/components/layout/AppShell'
@@ -18,6 +18,7 @@ const sections = [
   { id: 'reading', title: 'Reading', detail: 'Type & tables', icon: BookOpen, color: 'teal' },
   { id: 'media', title: 'Media', detail: 'Images & video', icon: Image, color: 'rose' },
   { id: 'export', title: 'Export', detail: 'Page defaults', icon: FileOutput, color: 'amber' },
+  { id: 'storage', title: 'Storage', detail: 'Drafts, history & relay', icon: HardDrive, color: 'blue' },
 ] as const
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <div className={styles.field}><div><strong>{label}</strong>{hint && <small>{hint}</small>}</div>{children}</div>
@@ -31,7 +32,7 @@ function NumberField({ label, value, min, max, step = 1, onChange }: { label: st
 const sample = '### A space for your ideas\nClear typography makes every document easier to read. **Make it yours.**\n\n| Feature | Status |\n| :--- | :--- |\n| Live preview | Ready |\n| Modern tables | Ready |'
 export function SettingsPage() {
   const [active, setActive] = useState<(typeof sections)[number]['id']>('appearance')
-  const { theme, editor, preview, setTheme, updateEditorSettings: edit, updatePreviewSettings: read } = useSettingsStore()
+  const { theme, editor, preview, storage, setTheme, updateEditorSettings: edit, updatePreviewSettings: read, updateStorageSettings } = useSettingsStore()
   const { settings: output, update: exportUpdate } = useConversionStore()
   const selected = sections.find(section => section.id === active)!
   const Icon = selected.icon
@@ -40,6 +41,7 @@ export function SettingsPage() {
     if (active === 'editor') edit(DEFAULT_SETTINGS.editor)
     if (active === 'reading') read({ fontSize: 16, contentWidth: 'comfortable', showToc: true, tableDensity: 'comfortable' })
     if (active === 'media') read({ imageCaptions: true })
+    if (active === 'storage') updateStorageSettings(DEFAULT_SETTINGS.storage)
     if (active === 'export') exportUpdate({ pageSize: 'A4', margins: { top: 20, right: 20, bottom: 20, left: 20 }, footer: { ...output.footer, enabled: false, pageNumbers: true } })
   }
   return <AppShell topBar={<TopAppBar />}><div className={styles.root}><div className={styles.container}>
@@ -53,6 +55,7 @@ export function SettingsPage() {
         <Field label="Line spacing"><NumberField label="Editor line height" value={editor.lineHeight} min={1.2} max={2.2} step={0.1} onChange={value => edit({ lineHeight: value })} /></Field>
         <Field label="Tab width" hint="Spaces per indent"><NumberField label="Tab width" value={editor.tabSize} min={2} max={8} onChange={value => edit({ tabSize: value })} /></Field>
         <Field label="Wrap long lines"><Toggle label="Word wrap" checked={editor.wordWrap} onChange={value => edit({ wordWrap: value })} /></Field>
+        <Field label="Smart paste" hint="Paste web pages, Word and Excel as Markdown"><Toggle label="Smart paste" checked={editor.smartPaste} onChange={value => edit({ smartPaste: value })} /></Field>
         <Field label="Line numbers"><Toggle label="Show line numbers" checked={editor.showLineNumbers} onChange={value => edit({ showLineNumbers: value })} /></Field>
         <div className={styles.tip}><Keyboard size={20} /><p><kbd>Ctrl F</kbd> Find · <kbd>Ctrl H</kbd> Replace</p></div>
       </div>}
@@ -64,6 +67,12 @@ export function SettingsPage() {
       </div></>}
       {active === 'media' && <><Field label="Image captions" hint="Display the image’s Markdown description underneath."><Toggle label="Image captions" checked={preview.imageCaptions} onChange={value => read({ imageCaptions: value })} /></Field><div className={styles.feature}><Image size={22} /><div><strong>Get closer to the details</strong><p>Click an image to expand it, zoom up to 300%, or download it. Press Escape to return.</p></div></div><div className={styles.feature}><Volume2 size={22} /><div><strong>Video, at your pace</strong><p>Play, seek, mute, adjust volume, change speed, or go fullscreen. Playback starts when you choose.</p></div></div><div className={styles.tip}><Eye size={20} /><p>Open the source folder to make local images and videos available.</p></div></>}
       {active === 'export' && <><div className={styles.fields}><Field label="Paper size"><Select aria-label="Default paper size" value={output.pageSize} onChange={event => exportUpdate({ pageSize: event.target.value as typeof output.pageSize })}>{Object.keys(PAGE_SIZES).map(size => <option value={size} key={size}>{size}</option>)}</Select></Field><Field label="Margins" hint="Millimetres on all four sides"><NumberField label="Default margins" value={output.margins.top} min={0} max={50} onChange={value => exportUpdate({ margins: { top: value, right: value, bottom: value, left: value } })} /></Field><Field label="Page numbers" hint="Enable a numbered footer"><Toggle label="Export page numbers" checked={output.footer.enabled && output.footer.pageNumbers} onChange={value => exportUpdate({ footer: { ...output.footer, enabled: value, pageNumbers: value } })} /></Field></div><Link className={styles.converter} to="/converter"><WandSparkles size={18} />Open Converter for fonts, colours & layout</Link></>}
+      {active === 'storage' && <div className={styles.fields}>
+        <Field label="Recover unsaved drafts" hint="Keeps text you have not saved on this device, so a reload or crash does not lose it."><Toggle label="Recover unsaved drafts" checked={storage.keepDrafts} onChange={value => updateStorageSettings({ keepDrafts: value })} /></Field>
+        <Field label="Keep conversion history" hint="Stores the Markdown of your recent conversions on this device."><Toggle label="Keep conversion history" checked={storage.keepHistory} onChange={value => updateStorageSettings({ keepHistory: value })} /></Field>
+        <Field label="Web relay for URL import" hint="If a site blocks direct downloads, fetch it through a public relay. The page address (not your documents) is sent to that relay."><Toggle label="Web relay for URL import" checked={storage.webRelay} onChange={value => updateStorageSettings({ webRelay: value })} /></Field>
+        <div className={styles.tip}><HardDrive size={20} /><p>Drafts and history are off by default. Nothing is uploaded, and turning a switch off deletes what was stored.</p></div>
+      </div>}
       </section>
       <aside className={styles.preview}><div className={styles.previewTitle}><Eye size={17} /><strong>Live reading preview</strong><span>LIVE</span></div><MarkdownPreview content={sample} documentPath="settings-preview.md" workspace={null} fontSize={preview.fontSize} contentWidth={preview.contentWidth} /><div className={styles.previewFooter}><Type size={14} />{preview.fontSize}px<Table2 size={14} />{preview.tableDensity} tables</div></aside>
     </div>

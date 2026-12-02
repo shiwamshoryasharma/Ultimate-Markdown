@@ -1,16 +1,22 @@
 import { isDocumentDirty } from '@/types/document'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { EditorView } from '@codemirror/view'
 import {
   BookOpen,
+  Check,
+  Copy,
+  FileInput,
   FilePlus2,
   FileText,
   FolderOpen,
   List as ListIcon,
+  Maximize2,
+  Minimize2,
   PanelLeft,
   PanelRight,
   Rows3,
+  Share2,
   Save,
   SquareSplitHorizontal,
 } from 'lucide-react'
@@ -36,6 +42,9 @@ import { useViewport } from '@/hooks/useViewport'
 import { useFileDrop } from '@/hooks/useFileDrop'
 import { computeDocumentStats } from '@/services/markdown/documentStats'
 import { downloadTextFile } from '@/utils/downloadFile'
+import { needsConversion } from '@/services/import/fileKinds'
+import { setEditorView } from '@/services/markdown/editorBridge'
+import { addUnsavedDocument } from '@/stores/documentStore'
 import styles from './WorkspacePage.module.css'
 
 type ViewMode = 'split' | 'edit' | 'preview'
@@ -122,12 +131,51 @@ export function WorkspacePage() {
     [workspace, openDocument],
   )
 
+  // Convert PDF, Word, Excel or HTML straight into editable Markdown, without leaving the editor.
+  const importInput = useRef<HTMLInputElement>(null)
+  const [importStatus, setImportStatus] = useState('')
+  const [importNotice, setImportNotice] = useState('')
+  const importIntoEditor = useCallback(async (files: File[]) => {
+    if (!files.length) return
+    setImportNotice(''); setImportStatus('Converting…')
+    try {
+      const [{ convertFiles }, { importedSources }, { useHistoryStore }] = await Promise.all([import('@/services/import/convertFiles'), import('@/services/import/serialize'), import('@/stores/historyStore')])
+      const { documents, failures } = await convertFiles(files, { signal: new AbortController().signal, progress: setImportStatus })
+      const sources = importedSources(documents).filter(source => source.content.trim())
+      sources.forEach((source, index) => addUnsavedDocument(source.path, source.content, source.embeddedAssets, index === sources.length - 1))
+      useHistoryStore.getState().record(documents)
+      setImportNotice(failures.join(' '))
+    } finally { setImportStatus('') }
+  }, [])
+  useEffect(() => {
+    const open = () => importInput.current?.click()
+    window.addEventListener('um-import-into-editor', open)
+    return () => window.removeEventListener('um-import-into-editor', open)
+  }, [])
+  const navigate = useNavigate()
+  const [copied, setCopied] = useState(false)
+  const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const sync = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void document.documentElement.requestFullscreen().catch(() => undefined)
+  }, [])
+  const copyMarkdown = async () => {
+    if (!activeDocument) return
+    try { await navigator.clipboard.writeText(activeDocument.content); setCopied(true); window.setTimeout(() => setCopied(false), 1600) }
+    catch { /* clipboard blocked: the user can still select and copy from the editor */ }
+  }
   // Chrome reserves Ctrl+N for a browser window; use Ctrl+Alt+N for documents.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const isMod = event.ctrlKey || event.metaKey
       if (!isMod) return
       const key = event.key.toLowerCase()
+      if (event.altKey && event.code === 'KeyF' && document.fullscreenEnabled) { event.preventDefault(); toggleFullscreen(); return }
       if (key === 's') {
         event.preventDefault()
         if (event.shiftKey) void handleSaveAs()
@@ -136,7 +184,7 @@ export function WorkspacePage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [handleSave, handleSaveAs, createNewDocument])
+  }, [handleSave, handleSaveAs, createNewDocument, toggleFullscreen])
 
   useEffect(()=>{
     const create=(event:KeyboardEvent)=>{if(event.ctrlKey&&event.altKey&&event.code==='KeyN'&&!event.shiftKey){event.preventDefault();event.stopPropagation();if(document.querySelector('dialog[open]'))return;createNewDocument();exitReaderMode();setMobileTab('edit');requestAnimationFrame(()=>editorViewRef.current?.focus())}}
@@ -144,6 +192,9 @@ export function WorkspacePage() {
   },[createNewDocument,exitReaderMode])
 
   const { dragActive, dragHandlers } = useFileDrop(async (dataTransfer) => {
+    const files = Array.from(dataTransfer.files)
+    const hasFolder = Array.from(dataTransfer.items ?? []).some((item) => item.webkitGetAsEntry?.()?.isDirectory)
+    if (!hasFolder && files.length && files.every(needsConversion)) { await importIntoEditor(files); return }
     await openDropped(dataTransfer)
   })
 
@@ -187,6 +238,11 @@ export function WorkspacePage() {
           onClick={() => setViewMode((mode) => (mode === 'split' ? 'edit' : 'split'))}
         />
       )}
+      <IconButton icon={<FileInput />} label="Import PDF, Word, Excel or HTML into the editor" onClick={() => importInput.current?.click()} />
+      <input ref={importInput} type="file" hidden multiple accept=".pdf,.doc,.docx,.xlsx,.xlsm,.html,.htm" onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void importIntoEditor(files) }} />
+      {activeDocument && !readerMode && <IconButton icon={copied ? <Check /> : <Copy />} label={copied ? 'Copied Markdown' : 'Copy Markdown'} onClick={() => void copyMarkdown()} />}
+      {activeDocument && !readerMode && <IconButton icon={<Share2 />} label="Export this document (PDF, Word, HTML, Excel, text)" onClick={() => navigate('/converter?mode=export', { state: { fromEditor: true } })} />}
+      {document.fullscreenEnabled && <IconButton icon={fullscreen ? <Minimize2 /> : <Maximize2 />} label={fullscreen ? 'Exit full screen (Ctrl+Alt+F)' : 'Full screen (Ctrl+Alt+F)'} active={fullscreen} onClick={toggleFullscreen} />}
       <IconButton icon={<BookOpen />} label={readerMode ? 'Exit reader mode' : 'Reader mode'} active={readerMode} onClick={() => (readerMode ? exitReaderMode() : setReaderMode(true))} />
       {activeDocument && !readerMode && (
         <Button variant="filled" size="sm" icon={<Save />} onClick={() => void handleSave()} disabled={saving || !isDirty}>
@@ -201,6 +257,8 @@ export function WorkspacePage() {
       <span>{activeDocument.node.path}</span>
       <span>{stats.words} words</span>
       <span>{stats.characters} characters</span>
+      <span>{stats.lines} lines</span>
+      {importStatus && <span role="status">{importStatus}</span>}
       <span>{stats.readingTimeMinutes} min read</span>
     </>
   ) : (
@@ -298,6 +356,7 @@ export function WorkspacePage() {
                         settings={editorSettings}
                         onViewReady={(view) => {
                           editorViewRef.current = view
+                          setEditorView(view)
                         }}
                       />
                     </div>
@@ -341,6 +400,7 @@ export function WorkspacePage() {
                     settings={editorSettings}
                     onViewReady={(view) => {
                       editorViewRef.current = view
+                          setEditorView(view)
                     }}
                   />
                 </div>
@@ -396,6 +456,7 @@ export function WorkspacePage() {
 
         {(wsError || docError) && (
           <div className={styles.toastStack}>
+            {importNotice && <Toast message={importNotice} onDismiss={() => setImportNotice('')} />}
             {wsError && <Toast message={wsError} onDismiss={clearWsError} />}
             {docError && <Toast message={docError} onDismiss={clearDocError} />}
           </div>

@@ -69,7 +69,7 @@ for (const [width,height,edge] of [[390,844,'bottom'],[820,1180,'left']] as cons
     if (edge==='bottom') expect(box!.y+box!.height).toBeCloseTo(height,0)
     else expect(box!.x).toBe(0)
     expect(await page.evaluate(()=> document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.getByRole('link',{name:'Import',exact:true}).click()
-    await expect(page.getByRole('heading',{name:'Import to Markdown'})).toBeVisible()
+    await page.getByRole('link',{name:'Converter',exact:true}).click()
+    await expect(page.getByRole('heading',{name:'Convert document'})).toBeVisible()
   })
 }

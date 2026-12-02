@@ -18,3 +18,12 @@
 @media (min-width: 720px) and (max-width: 1079px), (min-width: 1080px) and (max-width: 1370px) and (pointer: coarse) {
   .shell { padding-left: 80px; height: 100dvh; }
 }
+
+/* Safe areas (landscape notch) and the on-screen keyboard. */
+@media (max-width: 719px) {
+  .shell { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  :global(html[data-keyboard='open']) .shell { padding-bottom: 0; }
+}
+@media (min-width: 720px) and (max-width: 1079px), (min-width: 1080px) and (max-width: 1370px) and (pointer: coarse) {
+  .shell { padding-left: calc(80px + env(safe-area-inset-left)); padding-right: env(safe-area-inset-right); }
+}

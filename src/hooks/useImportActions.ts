@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { ImportSession } from '@/types/import'
 import { importedSources } from '@/services/import/serialize'
 import { useConversionStore } from '@/stores/conversionStore'
-import { useDocumentStore } from '@/stores/documentStore'
+import { addUnsavedDocument, useDocumentStore } from '@/stores/documentStore'
 import { downloadBinaryFile, downloadTextFile } from '@/utils/downloadFile'
 
 export function useImportActions(session: ImportSession) {
@@ -12,18 +12,11 @@ export function useImportActions(session: ImportSession) {
   const sources=useMemo(()=>importedSources(session.documents),[session.documents])
   const openMarkdown=(destination:'/workspace'|'/converter')=>{
     const store=useDocumentStore.getState(),ids:string[]=[]
-    for(const source of sources.filter(s=>s.content.trim())) {
-      // Each handoff is a fresh editable snapshot, preserving prior editor changes.
-      const id=`import:${session.id}:${crypto.randomUUID()}`;ids.push(id)
-      useDocumentStore.setState(state=>{
-        const documents=new Map(state.documents)
-        documents.set(id,{id,node:{kind:'file',id,name:source.path,path:source.path,extension:'md',origin:'file',standalone:true,embeddedAssets:source.embeddedAssets},content:source.content,originalContent:'',loadedAt:Date.now(),isNew:true})
-        return {documents,order:[...state.order,id],activeId:id}
-      })
-    }
+    // Each handoff is a fresh editable snapshot, preserving prior editor changes.
+    for(const source of sources.filter(s=>s.content.trim())) ids.push(addUnsavedDocument(source.path,source.content,source.embeddedAssets))
     store.setActiveDocument(ids[0])
     update({sourceMode:ids.length>1?'selected':'current'})
-    navigate(destination,{state:{sourceIds:ids}})
+    navigate(destination==='/converter'?'/converter?mode=export':destination,{state:{sourceIds:ids}})
   }
   const markdown=async()=>{
     setBusy(true);setError('')

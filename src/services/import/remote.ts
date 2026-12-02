@@ -1,12 +1,14 @@
 import { prepareImport } from './prepare'
 import { downloadWithExtension } from './extension'
+import { fetchPage } from './webFetch'
 import type { CrawlOptions, DiscoveredPage } from '@/types/import'
 import { canonicalUrl, MAX_HTML_BYTES, pageLinks } from './html'
 
-/** The locally installed extension retrieves bytes; parsing stays in this app. */
+/** Bytes arrive through fetchPage (pages) or the extension (embedded images); parsing stays in this app. */
 export async function downloadResource(value:string,kind:'page'|'image',signal:AbortSignal):Promise<{url:string;html?:string;data?:string}> {
   const url=canonicalUrl(value)
-  const response = await downloadWithExtension(url, kind, signal)
+  // Pages need no install: direct, this site's function or a relay; the extension is preferred when present.
+  const response = kind === 'page' ? await fetchPage(url, signal) : await downloadWithExtension(url, kind, signal)
   if (kind === 'page') {
     // Preserve non-UTF-8 pages before the worker's UTF-8 streaming preparation.
     const charset = /charset\s*=\s*["']?([^\s;"']+)/i.exec(response.blob.type)?.[1]

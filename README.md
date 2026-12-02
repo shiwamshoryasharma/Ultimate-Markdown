@@ -172,11 +172,25 @@ This mapping only activates when the complete four-file set is present and the o
 
 ## Import webpages and local files
 
-In **Import**, choose **PDF** for a document with selectable text, **Plain text** for a UTF-8 TXT file, or **Excel workbook** to turn each populated worksheet into a Markdown table. Review the result and choose **Download .md** or **Open in editor**. Scanned PDF pages need OCR first. Excel imports use displayed cell values.
+In **Import**, choose **PDF**, **Word Document** (DOCX, or legacy DOC), **Excel workbook**, **Plain text** or **HTML**. Review the result and choose **Download .md** or **Open in editor**.
+
+| Source | What is kept |
+| :--- | :--- |
+| **PDF** | Headings (inferred from font size), lists, paragraphs, hyphenated line breaks and web links. Pages with no selectable text are read with **on-device English OCR** (up to 100 pages per file; engine and language data are served from this app, nothing is uploaded). Images and tables inside PDFs are not extracted. |
+| **DOCX** | Styles, headings, lists, tables, links and embedded raster images; style mappings can be adjusted. |
+| **DOC** (legacy) | Text, paragraphs, tables and hyperlinks. Headings, lists and images need `.docx`; tables with empty cells can misalign. Password-protected and Word 6/95 files get an explanatory error. |
+| **XLSX** | One heading and Markdown table per populated worksheet using displayed cell values (leading zeros are kept), plus cell hyperlinks. Parsing runs in a worker. |
+| **TXT** | Paragraphs and line breaks; UTF-8, UTF-16 and Windows-1252 files are detected. |
+
+Choose several files, or **drop files anywhere on the Import page**, to convert them as one batch: each file gets its own review entry, a failed file is reported without stopping the rest, and **Download .md ZIP** saves them together. Progress shows while a batch or OCR runs, and **Stop import** cancels it. Corrupted, empty, encrypted or mismatched files produce a specific message. Excel imports use displayed cell values.
+
+**Recent conversions** (Import page) and **Recover unsaved drafts** are **off by default**. Turn them on under **Settings → Storage** to keep recent Markdown conversions, or unsaved editor text, on this device only; turning a switch off deletes what it stored. Workspace tools also include **Copy Markdown**, **Full screen** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>) and a line count beside the word and character counts.
 
 The editor toolbar’s **Tool icon** menu inserts a portable image. Content logos and geometric SVG icons are retained during HTML import. In a Markdown table headed **Tool**, recognized CAD labels with a leading space placeholder get a matching symbol. A standalone link to an image file or an `images.openai.com` inline image displays a linked preview. Word embeds available image bytes, and Excel places thumbnails in their table cells with a separate sheet for other images.
 
-On phones, primary navigation sits at the bottom. Tablets use a side rail. To install the app, open **Settings → Appearance → Install Ultimate Markdown**. The installed app caches its application files for offline editing. Remote media and URL import need network access.
+On phones, primary navigation sits at the bottom (and steps aside while the on-screen keyboard is open). Tablets use a side rail. Layouts respect device safe areas in portrait and landscape.
+
+**Install as an app (PWA).** Chrome, Edge and Android show an **Install** button in the top bar when the browser allows it; on iPhone and iPad a one-time hint explains **Share → Add to Home Screen**. The web manifest provides standard and maskable icons, standalone display and shortcuts to Workspace, Import and Converter. Application files are cached for offline use and the OCR engine is cached the first time it is used. When a new version is deployed it downloads in the background and an **Update ready** notice lets you reload when convenient (it asks first if you have unsaved work). Only static application files are cached — never your documents, imports or any network response from other sites. Remote media and URL import need network access.
 
 
 Choose **Import** in the navigation. **Web Page** uses the **Ultimate Markdown URL Import companion extension** in Chrome or Edge. Install it once using **Download extension** and the instructions on the Import screen. Paste a URL, approve **Allow for this visit** in the extension window, then select **Convert to Markdown**. The extension downloads the HTML directly on your device, and the existing browser pipeline prepares the preview and Markdown. There is no download backend, account, API key or provider configuration. If a website refuses access, requires login or provides no readable HTML, use **Import saved or pasted HTML**; its source URL is retained for relative links and images.
@@ -185,7 +199,7 @@ Choose **Import** in the navigation. **Web Page** uses the **Ultimate Markdown U
 
 Every source opens a continuous document **Preview**, with **Copy Markdown** and **Download .md** visible above it. Markdown download uses the reviewed content directly; it does not require a PDF preview or a second confirmation. **Markdown** shows the generated source, **Edit blocks** exposes cleanup tools, and **Open in editor** continues in the existing workspace. Extraction notes stay collapsed. **More formats** opens the existing PDF/DOCX/HTML preview, design controls and Converter handoff. Multiple imported pages download as a Markdown ZIP.
 
-Main content extraction retains headings, nested lists and tasks, inline/fenced code, tables (complex cells stay HTML), links, callouts, captions and article images. Relative image paths, lazy-load attributes, `srcset` and `picture` sources resolve against the source URL. Remote image URLs stay in Markdown even if their bytes cannot be read. Temporary image copies feed the existing export model; when direct image fetching fails, the app tries the approved extension session. If the source still refuses the image, a warning explains that it remains linked. HTML/PDF can display linked images when the source permits it; DOCX preserves a source link if it cannot embed the image.
+Main content extraction retains headings, nested lists and tasks, inline/fenced code, tables (complex cells stay HTML), links, callouts, captions and article images. Relative image paths, protocol-relative URLs, lazy-load attributes (`data-src` and similar), `srcset` (including CDN URLs that contain commas) and `picture` sources resolve against the page's final URL after redirects, honouring `<base href>`. Image URLs containing spaces or parentheses are percent-encoded so the Markdown image stays valid, and 1×1 tracking pixels are dropped. Images are displayed without sending the app's address as a referrer, which keeps hotlink-protected hosts from rejecting them; if the browser still cannot load one, the app makes a single credential-free read when the host allows cross-origin reads (or uses the extension session you already approved) and otherwise shows an **Open original** link. Login walls and access restrictions are never bypassed. Remote image URLs stay in Markdown even if their bytes cannot be read. Temporary image copies feed the existing export model; when direct image fetching fails, the app tries the approved extension session. If the source still refuses the image, a warning explains that it remains linked. HTML/PDF can display linked images when the source permits it; DOCX preserves a source link if it cannot embed the image.
 
 Import content and its original HTML stay in memory. Moving between application pages retains the review. **Close import session**, replacement or browser reload discards the temporary source; downloaded files and Markdown already opened in the editor are independent. Save before closing the browser. HTML/webpage content and DOCX files support up to **200 MiB** each. Word archives have a separate 512 MiB expanded-content bound. A cancellable browser worker prepares HTML and converts DOCX; local files are never uploaded. Long reviews show 100 sections at a time, with a 200,000-character display cap per section batch; Markdown downloads retain the complete content. Documentation discovery allows 30 pages / depth 3 within a 200 MiB session budget. Optional remote image copies remain limited to 60 images / 8 MiB per session.
 
@@ -233,6 +247,7 @@ Click inside the editor before using editing or search shortcuts. Save and New a
 | Select all | <kbd>Ctrl</kbd> + <kbd>A</kbd> | <kbd>⌘</kbd> + <kbd>A</kbd> |
 | Indent / unindent | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> |
 | Move line up / down | <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | <kbd>⌥</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> |
+| Full screen | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | <kbd>Control</kbd> + <kbd>⌥</kbd> + <kbd>F</kbd> |
 
 The Find panel also includes **match case**, **whole word**, **regular expression**, and **replace all** controls. Formatting actions are available through the editor toolbar.
 
@@ -298,6 +313,10 @@ firebase deploy --only hosting --project ultimate-markdown --config firebase.jso
 
 Keep the explicit project flag. This deploys Hosting only; it does not deploy databases, rules, or functions. No Firebase SDK initialization is required for this static app.
 
+### Vercel
+
+Import the repository (or the source ZIP) into Vercel with **Framework preset: Other**, **Install command** `npm ci`, **Build command** `npm run build` and **Output directory** `web`. Hash routes need no rewrites. `npm ci` runs `scripts/copy-ocr.mjs`, which copies the self-hosted OCR engine into `public/ocr/` (git-ignored) before the build. As with Netlify, the URL-import companion extension only accepts the origins listed in its manifest.
+
 ### Netlify ZIP deployment
 
 Extract **Ultimate-Markdown.zip** and drop the folder containing `index.html` into Netlify's manual deploy area. The ZIP contains the built `web/` files at its root; no build command is needed. Hash routes support Workspace, Import and Converter without rewrite rules.
@@ -339,7 +358,7 @@ Browser tests require installed Google Chrome. Two regression tests use the read
 | `web/` | Committed production files for hosting; regenerate instead of editing directly. |
 | `.github/workflows/pages.yml` | Manual GitHub Pages deployment from `web`. |
 
-Workspace-wide content search, document imports, an All Documents view, a command palette, and PWA support remain future work.
+Workspace-wide content search, an All Documents view and a command palette remain future work.
 
 ## Non-commercial use
 

@@ -1,3 +1,4 @@
+import { openImportRoute } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 
 const article = '<html><head><title>Direct guide</title></head><body><main><h1>Fetched without an extension</h1><p>Plain <strong>browser</strong> download.</p></main></body></html>'
@@ -53,7 +54,7 @@ test.describe('URL import without the companion extension', () => {
     await page.goto('/settings')
     await page.getByRole('button', { name: /Storage/ }).click()
     await page.getByRole('switch', { name: 'Web relay for URL import' }).click()
-    await page.getByRole('link', { name: 'Import', exact: true }).click()
+    await openImportRoute(page)
     await page.getByLabel('Page URL', { exact: true }).fill('https://strict.direct.test/article')
     await page.getByRole('button', { name: 'Convert to Markdown', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText(/install the optional companion extension/i)

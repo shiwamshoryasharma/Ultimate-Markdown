@@ -1,3 +1,4 @@
+import { openImportRoute } from './helpers'
 import { test, expect } from '@playwright/test'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
@@ -74,7 +75,7 @@ test('HTML review edits, excludes, restores and exports through the existing con
   const xml=await zip.file('word/document.xml')!.async('string')
   expect(xml).toContain('Reviewed');expect(xml).toContain('<w:tbl>');expect(xml).not.toContain('Remove this paragraph')
   expect(Object.keys(zip.files).some(name=>name.startsWith('word/media/')&&!zip.files[name].dir)).toBe(true)
-  await page.getByRole('link',{name:'Import',exact:true}).click()
+  await openImportRoute(page)
   await expect(page.locator('.markdown-content')).toContainText(['Reviewed content'])
   await page.setViewportSize({width:390,height:844})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
@@ -133,7 +134,7 @@ test('documentation discovery stays bounded, selects pages, retains image URLs a
   await page.getByRole('button',{name:'Confirm review',exact:true}).click()
   await page.getByRole('button',{name:'Open Converter',exact:true}).click()
   await expect(page.getByText('2 documents in export order')).toBeVisible()
-  await page.getByRole('link',{name:'Import',exact:true}).click()
+  await openImportRoute(page)
   await expect(page.getByRole('region',{name:'Custom Preview'})).toBeVisible()
   expect(calls).toHaveLength(3)
 })
@@ -213,7 +214,7 @@ test('URL import preserves modern remote images when CORS blocks image bytes, an
   expect(source).toContain('https://article.example.com/large.png')
   expect(source).toContain('*Robot screen*');expect(source).toContain('`npm install`');expect(source).toContain('[x]');expect(source).toContain('```python');expect(source).toContain('colspan="2"');expect(source).not.toContain('logo.png');expect(source).not.toContain('Copy page');expect(source).toContain('## Requirements')
   await expect(page.getByRole('button',{name:'Connect image folder',exact:true})).toHaveCount(0)
-  await page.getByRole('link',{name:'Import',exact:true}).click()
+  await openImportRoute(page)
   await page.getByRole('button',{name:'Close import session',exact:true}).click()
   await page.getByRole('dialog',{name:'Close this import review?'}).getByRole('button',{name:'Discard review',exact:true}).click()
   await expect(page.getByRole('region',{name:'Custom Preview'})).toHaveCount(0)
@@ -222,6 +223,8 @@ test('URL import preserves modern remote images when CORS blocks image bytes, an
 })
 
 test('unavailable source offers optional local HTML fallback and retains the source URL',async({page})=>{
+  // Hermetic: the relay fallback must not reach the real network.
+  await page.route(/corsproxy\.io|allorigins\.win|\.example\.(com|org)\//, route => route.abort())
   await installFixtureCompanion(page,()=>({error:'The source website returned HTTP 403. Try a different public page.'}))
   await page.goto('/import')
   await page.getByLabel('Page URL',{exact:true}).fill('https://blocked.example.com/docs/page')

@@ -156,6 +156,6 @@ test('the landing page offers conversion to Markdown and opens the chosen source
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Convert to Markdown' })).toBeVisible()
   await page.getByRole('button', { name: /PDF to Markdown/ }).click()
-  await expect(page.getByRole('heading', { name: 'Import to Markdown' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^PDF/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'PDF to Markdown' })).toBeVisible()
+  await expect(page.getByLabel('Choose PDF', { exact: true })).toBeVisible()
 })

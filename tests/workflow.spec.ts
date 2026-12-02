@@ -35,7 +35,7 @@ test.describe('conversion from the landing page', () => {
     await page.goto('/')
     await page.getByLabel('Web page URL to convert').fill('https://example.com/docs/')
     await page.getByRole('button', { name: 'Convert page' }).click()
-    await expect(page.getByRole('heading', { name: 'Import to Markdown' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Web page to Markdown' })).toBeVisible()
     await expect(page.getByLabel('Page URL', { exact: true })).toHaveValue('https://example.com/docs/')
   })
 })
@@ -52,8 +52,8 @@ test.describe('editor power tools', () => {
     await page.keyboard.press('Control+k')
     await page.getByRole('dialog', { name: 'Command palette' }).getByRole('combobox').fill('convert a pdf')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { name: 'Import to Markdown' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^PDF/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('heading', { name: 'PDF to Markdown' })).toBeVisible()
+    await expect(page.getByLabel('Choose PDF', { exact: true })).toBeVisible()
   })
 
   test('palette closes with Escape and hides writing tools outside the editor', async ({ page }) => {

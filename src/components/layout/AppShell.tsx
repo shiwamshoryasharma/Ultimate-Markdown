@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CommandPalette } from '@/components/command/CommandPalette'
 import styles from './AppShell.module.css'
 
 interface AppShellProps {
@@ -14,6 +15,7 @@ export function AppShell({ topBar, statusBar, children }: AppShellProps) {
       {topBar}
       <div className={styles.content}>{children}</div>
       {statusBar}
+      <CommandPalette />
     </div>
   )
 }

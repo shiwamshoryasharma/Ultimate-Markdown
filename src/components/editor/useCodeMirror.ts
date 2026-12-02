@@ -19,6 +19,7 @@ import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit } fr
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import type { EditorSettings } from '@/types/settings'
 import { umEditorTheme, umMarkdownHighlighting } from './editorTheme'
+import { htmlToMarkdown, isRichClipboard } from '@/services/markdown/smartPaste'
 
 interface UseCodeMirrorOptions {
   initialValue: string
@@ -40,6 +41,8 @@ export function useCodeMirror({ initialValue, onChange, settings, onViewReady }:
   onChangeRef.current = onChange
   const onViewReadyRef = useRef(onViewReady)
   onViewReadyRef.current = onViewReady
+  const smartPasteRef = useRef(settings.smartPaste)
+  smartPasteRef.current = settings.smartPaste
 
   const lineNumbersCompartment = useRef(new Compartment()).current
   const wrapCompartment = useRef(new Compartment()).current
@@ -81,6 +84,19 @@ export function useCodeMirror({ initialValue, onChange, settings, onViewReady }:
           }),
         ),
         keymap.of([{ key: 'Mod-h', run: openReplacePanel, scope: 'editor search-panel', preventDefault: true }, ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
+        EditorView.domEventHandlers({
+          paste(event, view) {
+            const data = event.clipboardData
+            if (!smartPasteRef.current || !data || !isRichClipboard(data)) return false
+            const html = data.getData('text/html'), plain = data.getData('text/plain'), { from, to } = view.state.selection.main
+            event.preventDefault()
+            void htmlToMarkdown(html).catch(() => plain).then((converted) => {
+              const insert = converted.trim() ? converted : plain
+              view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
+            })
+            return true
+          },
+        }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChangeRef.current(update.state.doc.toString())
         }),

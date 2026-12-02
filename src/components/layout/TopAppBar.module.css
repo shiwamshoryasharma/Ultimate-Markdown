@@ -159,3 +159,20 @@
 .brand .mark { transition: transform var(--um-duration-normal) var(--um-ease-standard); }
 .brand:hover .mark { transform: rotate(-4deg) scale(1.06); }
 .navItemActive { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--um-primary) 24%, transparent), 0 4px 12px -6px color-mix(in srgb, var(--um-primary) 45%, transparent); }
+
+.palette{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 11px;border-radius:12px;border:1px solid var(--um-outline-variant);background:var(--um-surface-container);color:var(--um-text-secondary);font:inherit;cursor:pointer;transition:border-color var(--um-duration-fast) var(--um-ease-standard),color var(--um-duration-fast) var(--um-ease-standard)}
+.palette:hover{color:var(--um-primary);border-color:var(--um-primary)}.palette kbd{font:600 11px/1.4 var(--um-font-sans);padding:1px 6px;border-radius:6px;background:var(--um-surface);border:1px solid var(--um-outline)}
+@media(max-width:1180px){.palette kbd{display:none}.palette{padding:8px}}
+@media(pointer:coarse){.palette{min-width:40px;min-height:40px;justify-content:center}}
+
+/* Laptop widths: keep every primary tab visible next to the workspace tools. */
+@media (min-width: 1080px) and (max-width: 1600px) {
+  .palette kbd { display: none; }
+  .palette { padding: 8px; }
+  .github span { display: none; }
+  .github { padding: 8px; }
+}
+@media (min-width: 1080px) and (max-width: 1500px) {
+  .wordmark { display: none; }
+}
+.nav { flex: 0 0 auto; }

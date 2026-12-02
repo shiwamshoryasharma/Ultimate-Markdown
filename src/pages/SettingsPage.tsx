@@ -55,6 +55,7 @@ export function SettingsPage() {
         <Field label="Line spacing"><NumberField label="Editor line height" value={editor.lineHeight} min={1.2} max={2.2} step={0.1} onChange={value => edit({ lineHeight: value })} /></Field>
         <Field label="Tab width" hint="Spaces per indent"><NumberField label="Tab width" value={editor.tabSize} min={2} max={8} onChange={value => edit({ tabSize: value })} /></Field>
         <Field label="Wrap long lines"><Toggle label="Word wrap" checked={editor.wordWrap} onChange={value => edit({ wordWrap: value })} /></Field>
+        <Field label="Smart paste" hint="Paste web pages, Word and Excel as Markdown"><Toggle label="Smart paste" checked={editor.smartPaste} onChange={value => edit({ smartPaste: value })} /></Field>
         <Field label="Line numbers"><Toggle label="Show line numbers" checked={editor.showLineNumbers} onChange={value => edit({ showLineNumbers: value })} /></Field>
         <div className={styles.tip}><Keyboard size={20} /><p><kbd>Ctrl F</kbd> Find · <kbd>Ctrl H</kbd> Replace</p></div>
       </div>}

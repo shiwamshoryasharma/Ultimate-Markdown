@@ -10,6 +10,8 @@ export interface EditorSettings {
   wordWrap: boolean
   tabSize: number
   showLineNumbers: boolean
+  /** Pasting rich content (web pages, Word, Excel) inserts Markdown instead of flat text. */
+  smartPaste: boolean
 }
 
 export interface PreviewSettings {
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     wordWrap: true,
     tabSize: 2,
     showLineNumbers: true,
+    smartPaste: true,
   },
   preview: {
     fontSize: 16,

@@ -184,7 +184,11 @@ In **Import**, choose **PDF**, **Word Document** (DOCX, or legacy DOC), **Excel 
 
 Choose several files, or **drop files anywhere on the Import page**, to convert them as one batch: each file gets its own review entry, a failed file is reported without stopping the rest, and **Download .md ZIP** saves them together. Progress shows while a batch or OCR runs, and **Stop import** cancels it. Corrupted, empty, encrypted or mismatched files produce a specific message. Excel imports use displayed cell values.
 
-**Recent conversions** (Import page) and **Recover unsaved drafts** are **off by default**. Turn them on under **Settings → Storage** to keep recent Markdown conversions, or unsaved editor text, on this device only; turning a switch off deletes what it stored. Workspace tools also include **Copy Markdown**, **Full screen** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>) and a line count beside the word and character counts.
+**Recent conversions** (Import page) and **Recover unsaved drafts** are **off by default**. Turn them on under **Settings → Storage** to keep recent Markdown conversions, or unsaved editor text, on this device only; turning a switch off deletes what it stored.
+
+**Conversion is part of the main workflow.** The landing page has a drop zone, file picker and web-address field: files convert on the Import page as soon as they arrive. In the workspace, **Import into the editor** (or dropping a PDF, Word, Excel or HTML file on it) converts a document straight into a new editable tab.
+
+**Editor power tools.** <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd>) opens a command palette for navigation, conversions, exports, view toggles and writing helpers: callouts, front matter, Mermaid diagrams, collapsible sections, today's date, a linked table of contents, table alignment, sorting, de-duplicating and trimming lines, and upper/lower/title case. **Smart paste** turns tables, headings, lists, links and images copied from the web, Word or Excel into Markdown (turn it off under Settings → Editor; code copied from editors is never converted). Workspace tools also include **Copy Markdown**, **Full screen** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>) and a line count beside the word and character counts.
 
 The editor toolbar’s **Tool icon** menu inserts a portable image. Content logos and geometric SVG icons are retained during HTML import. In a Markdown table headed **Tool**, recognized CAD labels with a leading space placeholder get a matching symbol. A standalone link to an image file or an `images.openai.com` inline image displays a linked preview. Word embeds available image bytes, and Excel places thumbnails in their table cells with a separate sheet for other images.
 
@@ -248,6 +252,7 @@ Click inside the editor before using editing or search shortcuts. Save and New a
 | Indent / unindent | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> |
 | Move line up / down | <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | <kbd>⌥</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> |
 | Full screen | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | <kbd>Control</kbd> + <kbd>⌥</kbd> + <kbd>F</kbd> |
+| Command palette | <kbd>Ctrl</kbd> + <kbd>K</kbd> | <kbd>⌘</kbd> + <kbd>K</kbd> |
 
 The Find panel also includes **match case**, **whole word**, **regular expression**, and **replace all** controls. Formatting actions are available through the editor toolbar.
 

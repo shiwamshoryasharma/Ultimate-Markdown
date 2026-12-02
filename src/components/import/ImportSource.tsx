@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileCode2, FileText, Globe, Network, BookOpen, Sheet, AlignLeft } from 'lucide-react'
 import { parseHtml, canonicalUrl, MAX_HTML_BYTES } from '@/services/import/html'
-import { importDocx } from '@/services/import/docx'
-import { LOCAL_EXTENSIONS, type LocalFormat } from '@/services/import/localDocuments'
+import { LOCAL_EXTENSIONS } from '@/services/import/fileKinds'
+import { convertFiles } from '@/services/import/convertFiles'
+import { usePendingImportStore } from '@/stores/pendingImportStore'
 import { useHistoryStore } from '@/stores/historyStore'
 import { discoverPages, retrievePage } from '@/services/import/remote'
 import { useImportStore } from '@/stores/importStore'
-import { DEFAULT_DOCX_MAPPINGS, type CrawlOptions, type DiscoveredPage, type ImportedDocument } from '@/types/import'
+import { DEFAULT_DOCX_MAPPINGS, type CrawlOptions, type DiscoveredPage } from '@/types/import'
 import styles from './Import.module.css'
 
 const sources = [
@@ -37,6 +38,17 @@ export function ImportSource() {
   const [options,setOptions]=useState<CrawlOptions>({samePath:true,maxDepth:1,maxPages:10,includeImages:true,followLinks:true})
   const controller=useRef<AbortController|null>(null)
   useEffect(()=>()=>controller.current?.abort(),[])
+  // Files or a URL handed over from the landing page convert as soon as this page opens.
+  const autoStart=useRef(false)
+  useEffect(()=>{
+    const pending=usePendingImportStore.getState().take()
+    if(!pending) return
+    if(pending.kind) setKind(pending.kind)
+    if(pending.files.length) setFiles(pending.files)
+    if(pending.url) setUrl(pending.url)
+    autoStart.current=true
+  },[])
+
   const run=async(action:(signal:AbortSignal)=>Promise<void>)=>{
     controller.current?.abort(); const current=new AbortController();controller.current=current
     setBusy(true);setError('');setProgress('Working…');setFraction(null)
@@ -77,26 +89,12 @@ export function ImportSource() {
     if(!await replaceSession() || signal.aborted) return
     if (kind === 'pdf' || kind === 'xlsx' || kind === 'txt' || kind === 'docx') {
       if (!files.length) throw new Error('Choose at least one file first.')
-      const { importLocalDocument } = await import('@/services/import/localDocuments')
-      const documents:ImportedDocument[]=[], failures:string[]=[]
-      let found:string[]=[]
-      for (const [index,item] of files.entries()) {
-        if (signal.aborted) return
-        setFraction(files.length>1?index/files.length:null)
-        setProgress(files.length>1?`Converting ${index+1} of ${files.length}: ${item.name}`:'Converting…')
-        try {
-          const format:LocalFormat|'docx'=kind==='docx'?(/\.doc$/i.test(item.name)?'doc':'docx'):kind
-          if (format==='docx') { const result=await importDocx(item,DEFAULT_DOCX_MAPPINGS,options.includeImages,signal); documents.push(result.doc); found=result.styles }
-          else documents.push(await importLocalDocument(item,format,signal,setProgress))
-        } catch(reason) {
-          if (signal.aborted) return
-          failures.push((files.length>1?item.name+': ':'')+(reason instanceof Error?reason.message:'Conversion failed.'))
-        }
-      }
+      const { documents, failures, styles: found } = await convertFiles(files, { signal, progress: setProgress, step: index => setFraction(files.length > 1 ? index / files.length : null), includeImages: options.includeImages, fallback: 'docx', force: kind === 'docx' ? undefined : kind })
+      if (signal.aborted) return
       if (!documents.length) throw new Error(failures.join('\n'))
-      documents[0].warnings.unshift(...failures.map(message=>'Skipped '+message))
-      const single=documents.length===1&&files.length===1&&kind==='docx'&&!/\.doc$/i.test(file!.name)
-      useImportStore.getState().setDocx(single?file:null,DEFAULT_DOCX_MAPPINGS,single?found:[],options.includeImages)
+      documents[0].warnings.unshift(...failures.map(message => 'Skipped ' + message))
+      const single = documents.length === 1 && files.length === 1 && kind === 'docx' && !/\.doc$/i.test(file!.name)
+      useImportStore.getState().setDocx(single ? file : null, DEFAULT_DOCX_MAPPINGS, single ? found : [], options.includeImages)
       useImportStore.getState().setDocuments(documents)
       useHistoryStore.getState().record(documents)
       return
@@ -134,6 +132,9 @@ export function ImportSource() {
     setKind(target);setPages([]);setError('')
     setFiles(target==='html'?[dropped[0]]:dropped.filter(item=>{const mapped=extensionOf(item);return (mapped==='doc'?'docx':mapped)===target}))
   }
+  useEffect(()=>{
+    if(autoStart.current && (files.length||url.trim()) && !busy) { autoStart.current=false; void run(parse) }
+  })
   return <section className={styles.source} aria-label="Import sources" data-dragging={dragging} onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setDragging(true)}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setDragging(false)}} onDrop={drop}>
     <div className={styles.sourceCards}>{sources.map(({id,name,detail,icon:Icon})=><button key={id} type="button" aria-pressed={kind===id} disabled={busy} onClick={()=>{setKind(id);setFiles([]);setError('');setPages([])}}><Icon size={23}/><strong>{name}</strong><small>{detail}</small></button>)}</div>
     {(kind==='url'||kind==='site')&&<ExtensionAccess/>}

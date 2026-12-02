@@ -1,5 +1,6 @@
 import { EditorSelection } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
+import { slugify } from './slug'
 
 /** Wraps each selection range in `before`/`after` (e.g. **bold**, *italic*). With no selection, inserts the pair and places the cursor between them. */
 export function wrapSelection(view: EditorView, before: string, after: string = before): void {
@@ -176,4 +177,82 @@ export function toggleTaskList(view: EditorView): void {
 
 export function toggleQuote(view: EditorView): void {
   toggleLinePrefix(view, '> ')
+}
+
+// ---- Writing tools (used by the command palette) ----
+
+/** Inserts a block at the cursor and selects `select` inside it (so a placeholder can be typed over immediately). */
+export function insertSnippet(view: EditorView, snippet: string, select?: string): void {
+  const { from, to } = view.state.selection.main
+  const needsBreak = from > 0 && view.state.doc.sliceString(from - 1, from) !== '\n'
+  const insert = (needsBreak ? '\n' : '') + snippet
+  const at = select ? insert.indexOf(select) : -1
+  view.dispatch({
+    changes: { from, to, insert },
+    selection: at >= 0 ? EditorSelection.range(from + at, from + at + select!.length) : EditorSelection.cursor(from + insert.length),
+    scrollIntoView: true,
+  })
+  view.focus()
+}
+
+export const CALLOUT = (kind: string) => `> [!${kind}]\n> Write your note here.\n\n`
+export const FRONT_MATTER = () => `---\ntitle: Untitled\ndate: ${new Date().toISOString().slice(0, 10)}\ntags: []\n---\n\n`
+export const MERMAID = '```mermaid\nflowchart LR\n  A[Start] --> B{Decision}\n  B -->|Yes| C[Done]\n  B -->|No| A\n```\n\n'
+export const DETAILS = '<details>\n<summary>Summary</summary>\n\nHidden content goes here.\n\n</details>\n\n'
+
+/** Applies `change` to the selection, or to the whole document when nothing is selected. */
+export function transformText(view: EditorView, change: (text: string) => string): void {
+  const { from, to } = view.state.selection.main
+  const whole = from === to
+  const start = whole ? 0 : from, end = whole ? view.state.doc.length : to
+  const text = view.state.sliceDoc(start, end), next = change(text)
+  if (next === text) return
+  view.dispatch({ changes: { from: start, to: end, insert: next }, scrollIntoView: true })
+  view.focus()
+}
+
+export const sortLines = (descending = false) => (text: string) => {
+  const lines = text.split('\n'), sorted = [...lines].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  return (descending ? sorted.reverse() : sorted).join('\n')
+}
+export const removeDuplicateLines = (text: string) => { const seen = new Set<string>(); return text.split('\n').filter(line => !line.trim() || !seen.has(line) && !!seen.add(line)).join('\n') }
+export const trimTrailingSpace = (text: string) => text.replace(/[ \t]+$/gm, '')
+export const titleCase = (text: string) => text.toLowerCase().replace(/(^|[\s(-])(\p{L})/gu, (_match, lead: string, letter: string) => lead + letter.toUpperCase())
+
+/** Pads every pipe table to aligned columns, keeping the delimiter row's alignment markers. */
+export function formatTables(markdown: string): string {
+  const lines = markdown.split('\n'), out: string[] = []
+  for (let i = 0; i < lines.length;) {
+    if (!/^\s*\|.*\|\s*$/.test(lines[i])) { out.push(lines[i++]); continue }
+    const block: string[] = []
+    while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) block.push(lines[i++])
+    const rows = block.map(line => line.trim().slice(1, -1).split(/(?<!\\)\|/).map(cell => cell.trim()))
+    const isDelimiter = (row: string[]) => row.length > 0 && row.every(cell => /^:?-{1,}:?$/.test(cell))
+    if (rows.length < 2 || !isDelimiter(rows[1])) { out.push(...block); continue }
+    const width = Math.max(...rows.map(row => row.length))
+    const widths = Array.from({ length: width }, (_, column) => Math.max(3, ...rows.map((row, index) => index === 1 ? 3 : (row[column] ?? '').length)))
+    rows.forEach((row, index) => {
+      const cells = widths.map((size, column) => {
+        const cell = row[column] ?? ''
+        if (index === 1) { const left = cell.startsWith(':'), right = cell.endsWith(':'); return (left ? ':' : '-') + '-'.repeat(size - 2) + (right ? ':' : '-') }
+        return cell.padEnd(size)
+      })
+      out.push('| ' + cells.join(' | ') + ' |')
+    })
+  }
+  return out.join('\n')
+}
+
+/** A linked contents list built from the document's headings (levels 1-3), in the same slugs the preview uses. */
+export function buildToc(markdown: string): string {
+  const slugs = new Map<string, number>(), items: string[] = []
+  let fenced = false
+  for (const line of markdown.split('\n')) {
+    if (/^\s{0,3}(```|~~~)/.test(line)) { fenced = !fenced; continue }
+    const match = !fenced && /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line)
+    if (!match) continue
+    const title = match[2].replace(/[*_`]/g, '')
+    items.push(`${'  '.repeat(match[1].length - 1)}- [${title}](#${slugify(match[2], slugs)})`)
+  }
+  return items.length ? items.join('\n') + '\n\n' : ''
 }

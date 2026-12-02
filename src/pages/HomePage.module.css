@@ -69,7 +69,7 @@
 .aurora i:nth-child(3){width:380px;height:260px;left:42%;top:180px;background:color-mix(in srgb,#f59e0b 22%,transparent);animation-delay:-11s}
 .aurora::after{content:'';position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--um-text) 14%,transparent) 1px,transparent 1.3px);background-size:26px 26px;mask-image:radial-gradient(ellipse at 50% 30%,#000,transparent 70%)}
 @keyframes drift{from{transform:translate3d(-24px,0,0) scale(1)}to{transform:translate3d(28px,22px,0) scale(1.12)}}
-.stageArt{position:relative;padding-bottom:200px}
+.stageArt{position:relative;padding-bottom:262px}
 .dropCard{width:100%;position:relative;border:1.5px solid transparent;background:linear-gradient(color-mix(in srgb,var(--um-surface) 88%,transparent),color-mix(in srgb,var(--um-surface) 88%,transparent)) padding-box,linear-gradient(135deg,color-mix(in srgb,var(--um-primary) 70%,transparent),color-mix(in srgb,var(--um-secondary) 60%,transparent),color-mix(in srgb,#f59e0b 50%,transparent)) border-box;backdrop-filter:blur(14px);border-radius:28px;box-shadow:0 30px 60px -30px color-mix(in srgb,var(--um-primary) 45%,transparent),var(--um-elevation-3);padding:32px 26px 24px}
 .dropCard::before{content:'';position:absolute;inset:9px;border:1px dashed color-mix(in srgb,var(--um-primary) 28%,transparent);border-radius:20px;pointer-events:none}
 .dropButtons{justify-content:center}.urlRow{max-width:none}
@@ -91,6 +91,6 @@
   .bentoCard,.power article,.tool,.demo,.features article,.centerHeading{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
   @keyframes reveal{from{opacity:.2;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
 }
-@media(max-width:1000px){.stage{grid-template-columns:1fr;gap:34px;padding-top:44px}.stageArt{padding-bottom:200px}.resultCard{right:6px}}
-@media(max-width:720px){.stage h1{font-size:clamp(36px,11vw,52px)}.stageArt{padding-bottom:210px}.resultCard{width:92%;right:0}}
+@media(max-width:1000px){.stage{grid-template-columns:1fr;gap:34px;padding-top:44px}.stageArt{padding-bottom:262px}.resultCard{right:6px}}
+@media(max-width:720px){.stage h1{font-size:clamp(36px,11vw,52px)}.stageArt{padding-bottom:262px}.resultCard{width:92%;right:0}}
 @media(prefers-reduced-motion:reduce){.aurora i,.resultCard,.marquee>div{animation:none}.bentoCard,.power article,.tool,.demo,.features article,.centerHeading{animation:none!important}}

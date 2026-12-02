@@ -4,10 +4,14 @@ import { useSearchParams } from 'react-router-dom'
 import type { EditorView } from '@codemirror/view'
 import {
   BookOpen,
+  Check,
+  Copy,
   FilePlus2,
   FileText,
   FolderOpen,
   List as ListIcon,
+  Maximize2,
+  Minimize2,
   PanelLeft,
   PanelRight,
   Rows3,
@@ -122,12 +126,29 @@ export function WorkspacePage() {
     [workspace, openDocument],
   )
 
+  const [copied, setCopied] = useState(false)
+  const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const sync = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void document.documentElement.requestFullscreen().catch(() => undefined)
+  }, [])
+  const copyMarkdown = async () => {
+    if (!activeDocument) return
+    try { await navigator.clipboard.writeText(activeDocument.content); setCopied(true); window.setTimeout(() => setCopied(false), 1600) }
+    catch { /* clipboard blocked: the user can still select and copy from the editor */ }
+  }
   // Chrome reserves Ctrl+N for a browser window; use Ctrl+Alt+N for documents.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const isMod = event.ctrlKey || event.metaKey
       if (!isMod) return
       const key = event.key.toLowerCase()
+      if (event.altKey && event.code === 'KeyF' && document.fullscreenEnabled) { event.preventDefault(); toggleFullscreen(); return }
       if (key === 's') {
         event.preventDefault()
         if (event.shiftKey) void handleSaveAs()
@@ -136,7 +157,7 @@ export function WorkspacePage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [handleSave, handleSaveAs, createNewDocument])
+  }, [handleSave, handleSaveAs, createNewDocument, toggleFullscreen])
 
   useEffect(()=>{
     const create=(event:KeyboardEvent)=>{if(event.ctrlKey&&event.altKey&&event.code==='KeyN'&&!event.shiftKey){event.preventDefault();event.stopPropagation();if(document.querySelector('dialog[open]'))return;createNewDocument();exitReaderMode();setMobileTab('edit');requestAnimationFrame(()=>editorViewRef.current?.focus())}}
@@ -187,6 +208,8 @@ export function WorkspacePage() {
           onClick={() => setViewMode((mode) => (mode === 'split' ? 'edit' : 'split'))}
         />
       )}
+      {activeDocument && !readerMode && <IconButton icon={copied ? <Check /> : <Copy />} label={copied ? 'Copied Markdown' : 'Copy Markdown'} onClick={() => void copyMarkdown()} />}
+      {document.fullscreenEnabled && <IconButton icon={fullscreen ? <Minimize2 /> : <Maximize2 />} label={fullscreen ? 'Exit full screen (Ctrl+Alt+F)' : 'Full screen (Ctrl+Alt+F)'} active={fullscreen} onClick={toggleFullscreen} />}
       <IconButton icon={<BookOpen />} label={readerMode ? 'Exit reader mode' : 'Reader mode'} active={readerMode} onClick={() => (readerMode ? exitReaderMode() : setReaderMode(true))} />
       {activeDocument && !readerMode && (
         <Button variant="filled" size="sm" icon={<Save />} onClick={() => void handleSave()} disabled={saving || !isDirty}>
@@ -201,6 +224,7 @@ export function WorkspacePage() {
       <span>{activeDocument.node.path}</span>
       <span>{stats.words} words</span>
       <span>{stats.characters} characters</span>
+      <span>{stats.lines} lines</span>
       <span>{stats.readingTimeMinutes} min read</span>
     </>
   ) : (

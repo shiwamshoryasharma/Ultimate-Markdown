@@ -1,3 +1,4 @@
+import { workbookMedia, embedWorkbookPictures } from './workbookMedia'
 import type { ExportModel } from './model'
 import { nodeText, walkElements } from './model'
 import { escapeHtml } from './html'
@@ -24,6 +25,10 @@ const xml = (text: string) => escapeHtml(text.replace(/[\x00-\x08\x0B\x0C\x0E-\x
  * formulas, so =HYPERLINK(...) from a document cannot execute in Excel. */
 export async function exportXlsx(model: ExportModel): Promise<Blob> {
   const tables = extractTables(model)
+  const {sheets,loose} = workbookMedia(model)
+  if (loose.length) {
+    tables.push([['Description','Image'],...loose.map(p => [p.label,p.src.startsWith('data:') ? '' : p.src])]); sheets.push(loose)
+  }
   if (!tables.length) throw new Error('No Markdown tables detected. Select a document containing a table.')
   const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
@@ -31,8 +36,9 @@ export async function exportXlsx(model: ExportModel): Promise<Blob> {
   const rel = 'http://schemas.openxmlformats.org/package/2006/relationships'
   zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${tables.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`)
   zip.file('_rels/.rels', `<Relationships xmlns="${rel}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)
-  zip.file('xl/workbook.xml', `<workbook xmlns="${ns}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${tables.map((_, i) => `<sheet name="Table ${i + 1}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`)
+  zip.file('xl/workbook.xml', `<workbook xmlns="${ns}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${tables.map((_, i) => `<sheet name="${loose.length && i === tables.length-1 ? 'Images' : 'Table '+(i+1)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`)
   zip.file('xl/_rels/workbook.xml.rels', `<Relationships xmlns="${rel}">${tables.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`)
   tables.forEach((rows, i) => zip.file(`xl/worksheets/sheet${i + 1}.xml`, `<worksheet xmlns="${ns}"><sheetData>${rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => `<c r="${columnName(c)}${r + 1}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`))
+  await embedWorkbookPictures(zip,sheets)
   return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' })
 }

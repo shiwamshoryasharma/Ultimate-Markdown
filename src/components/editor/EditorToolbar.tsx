@@ -22,6 +22,7 @@ import {
   Table,
   Undo2,
 } from 'lucide-react'
+import { toolIcon, toolNames } from '@/services/markdown/media'
 import { IconButton } from '@/components/common/IconButton'
 import {
   cycleHeading,
@@ -103,6 +104,13 @@ export function EditorToolbar({ getView }: EditorToolbarProps) {
           ))}
         </div>
       ))}
+      <select aria-label="Insert tool icon" title="Insert tool icon" value="" onChange={event => {
+        const name=event.target.value
+        run(view => {
+          view.dispatch(view.state.replaceSelection('![' + name + '](' + toolIcon(name) + ')'))
+          view.focus()
+        })
+      }}><option value="" disabled>Tool icon</option>{toolNames.map(name => <option key={name}>{name}</option>)}</select>
     </div>
   )
 }

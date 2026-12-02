@@ -12,3 +12,9 @@
   display: flex;
   overflow: hidden;
 }
+@media (max-width: 719px) {
+  .shell { height: 100dvh; padding-bottom: calc(53px + max(4px,env(safe-area-inset-bottom))); }
+}
+@media (min-width: 720px) and (max-width: 1079px), (min-width: 1080px) and (max-width: 1370px) and (pointer: coarse) {
+  .shell { padding-left: 80px; height: 100dvh; }
+}

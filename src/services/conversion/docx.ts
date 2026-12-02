@@ -51,7 +51,7 @@ export async function exportDocx(model: ExportModel, s: ConversionSettings): Pro
   await Promise.all(Array.from(images).map((src) => new Promise<void>((resolve) => {
     const img = new Image(); img.onload = () => {
       imageSizes.set(src, [img.naturalWidth, img.naturalHeight])
-      if(src.startsWith('data:image/webp;')&&img.naturalWidth*img.naturalHeight<=16000000) {
+      if(/^data:image\/(webp|svg\+xml);/.test(src)&&img.naturalWidth*img.naturalHeight<=16000000) {
         try {const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const context=canvas.getContext('2d');if(context){context.drawImage(img,0,0);compatibleImages.set(src,canvas.toDataURL('image/png'))}} catch { /* linked/placeholder fallback remains visible */ }
       }
       resolve()

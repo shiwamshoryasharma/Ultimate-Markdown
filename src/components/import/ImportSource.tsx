@@ -4,7 +4,7 @@ import { ExtensionAccess } from './ExtensionAccess'
 import { authorizeExtension, getExtensionStatus } from '@/services/import/extension'
 import { resolveImportAssets } from '@/services/import/assets'
 import { useEffect, useRef, useState } from 'react'
-import { FileCode2, FileText, Globe, Network } from 'lucide-react'
+import { FileCode2, FileText, Globe, Network, BookOpen, Sheet, AlignLeft } from 'lucide-react'
 import { parseHtml, canonicalUrl, MAX_HTML_BYTES } from '@/services/import/html'
 import { importDocx } from '@/services/import/docx'
 import { discoverPages, retrievePage } from '@/services/import/remote'
@@ -17,6 +17,9 @@ const sources = [
   {id:'site',name:'Documentation Site',detail:'Discover connected pages and choose what to import.',icon:Network},
   {id:'docx',name:'Word Document',detail:'Import DOCX structure, styles and images.',icon:FileText},
   {id:'html',name:'HTML',detail:'Paste HTML or open a saved page.',icon:FileCode2},
+  {id:'pdf',name:'PDF',detail:'Extract selectable text from each page.',icon:BookOpen},
+  {id:'xlsx',name:'Excel workbook',detail:'Convert worksheet values to Markdown tables.',icon:Sheet},
+  {id:'txt',name:'Plain text',detail:'Keep paragraphs and line breaks.',icon:AlignLeft},
 ] as const
 export function ImportSource() {
   const confirm=useConfirmation()
@@ -66,6 +69,15 @@ export function ImportSource() {
   }
   const parse=async(signal:AbortSignal)=>{
     if(!await replaceSession() || signal.aborted) return
+    if (kind === 'pdf' || kind === 'xlsx' || kind === 'txt') {
+      if (!file) throw new Error('Choose a ' + kind.toUpperCase() + ' file first.')
+      const { importLocalDocument } = await import('@/services/import/localDocuments')
+      const doc = await importLocalDocument(file,kind,signal)
+      if (signal.aborted) return
+      useImportStore.getState().setDocx(null,DEFAULT_DOCX_MAPPINGS,[])
+      useImportStore.getState().setDocuments([doc])
+      return
+    }
     if(kind==='docx') {
       if(!file) throw new Error('Choose a DOCX file first.')
       const {doc,styles:found}=await importDocx(file,DEFAULT_DOCX_MAPPINGS,options.includeImages,signal)
@@ -102,7 +114,8 @@ export function ImportSource() {
       {(kind==='url'||kind==='site'||kind==='html')&&<label>{kind==='html'?'Source URL (optional, resolves relative links)':'Page URL'}<input type="url" value={url} placeholder="https://docs.example.com/guide/" onPaste={e=>requestOnPaste(e.clipboardData.getData('text'))} onChange={e=>{setUrl(e.target.value);setPages([])}} disabled={busy}/></label>}
       {kind==='html'&&<><label>Paste HTML<textarea value={html} onChange={e=>{setHtml(e.target.value);setFile(null)}} rows={6} placeholder="<article><h1>Your document</h1>…</article>" disabled={busy}/></label><label>Or choose HTML (up to 200 MiB)<input type="file" accept=".html,.htm,text/html" disabled={busy} onChange={e=>setFile(e.target.files?.[0]??null)}/></label><label>Image files (optional)<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple disabled={busy} onChange={e=>setImages(Array.from(e.target.files??[]))}/><small>Use matching relative filenames. Ambiguous/missing paths are marked for review.</small></label></>}
       {kind==='docx'&&<label>Choose DOCX<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={busy} onChange={e=>setFile(e.target.files?.[0]??null)}/><small>Up to 200 MiB. Style mappings are available after parsing.</small></label>}
-      {kind!=='url'&&<label className={styles.check}><input type="checkbox" checked={options.includeImages} disabled={busy} onChange={e=>setOptions({...options,includeImages:e.target.checked})}/>Include images</label>}
+      {(kind==='pdf'||kind==='txt'||kind==='xlsx')&&<label>Choose {kind.toUpperCase()}<input type="file" accept={'.'+kind} disabled={busy} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>}
+      {(kind==='docx'||kind==='html'||kind==='site')&&<label className={styles.check}><input type="checkbox" checked={options.includeImages} disabled={busy} onChange={e=>setOptions({...options,includeImages:e.target.checked})}/>Include images</label>}
 
       {kind==='site'&&<><div className={styles.crawl}><label className={styles.check}><input type="checkbox" checked disabled/>Same domain only · never follow external pages</label><label className={styles.check}><input type="checkbox" checked={options.samePath} disabled={busy} onChange={e=>{setOptions({...options,samePath:e.target.checked});setPages([])}}/>Same documentation path only</label><label className={styles.check}><input type="checkbox" checked={options.followLinks} disabled={busy} onChange={e=>{setOptions({...options,followLinks:e.target.checked});setPages([])}}/>Follow internal links</label><label>Maximum crawl depth<input type="number" min={0} max={3} value={options.maxDepth} disabled={busy} onChange={e=>{setOptions({...options,maxDepth:Math.max(0,Math.min(3,Number(e.target.value)))});setPages([])}}/></label><label>Maximum page count<input type="number" min={1} max={30} value={options.maxPages} disabled={busy} onChange={e=>{setOptions({...options,maxPages:Math.max(1,Math.min(30,Number(e.target.value)))});setPages([])}}/></label></div><button type="button" disabled={busy} onClick={()=>void run(async signal=>{setPages([]);setPages(await discoverPages(url,options,signal,setPages))})}>Discover pages</button><p className={styles.note}>Discovery reads page HTML to find titles and links. Only selected pages enter the review. Duplicate URLs and query variants are skipped.</p>{pages.length>0&&<fieldset className={styles.pageList}><legend>Choose documentation pages ({pages.length})</legend>{pages.map((page,i)=><label key={page.url} style={{paddingLeft:12+page.depth*18}}><input type="checkbox" disabled={busy||!!page.error} checked={page.selected} onChange={e=>setPages(pages.map((p,n)=>n===i?{...p,selected:e.target.checked}:p))}/><span><strong>{page.title}</strong><small>{page.url}</small>{page.error&&<small role="status">{page.error}</small>}</span></label>)}</fieldset>}</>}
       {error&&<div role="alert" className={styles.error}><p>{error}</p>{(kind==='url'||kind==='site')&&<button type="button" onClick={()=>{setKind('html');setFile(null);setError('')}}>Import saved or pasted HTML</button>}</div>}

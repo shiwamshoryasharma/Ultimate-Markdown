@@ -12,7 +12,7 @@ async function prepareHtml(file:Blob) {
   const output:string[]=[], stack:{name:string;skip:boolean}[]=[]
   const parser=new Parser({
     onopentag(name,attrs){
-      const skip=!!stack.at(-1)?.skip||['script','style','iframe','object','embed','button','form','textarea','select','svg'].includes(name)||attrs.role==='button'
+      const skip=!!stack.at(-1)?.skip||['script','style','iframe','object','embed','button','form','textarea','select'].includes(name)||attrs.role==='button'
       stack.push({name,skip})
       if(skip)return
       const attributes=Object.entries(attrs).filter(([key])=>!key.startsWith('on')&&key!=='style').map(([key,value])=>` ${key}="${escapeText(value).replaceAll('"','&quot;')}"`).join('')

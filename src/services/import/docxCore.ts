@@ -1,24 +1,28 @@
 import type { DocxMapping } from '@/types/import'
 import { MAX_IMPORT_BYTES, MAX_EXPANDED_DOCX_BYTES } from './limits'
 
-export async function inspectDocx(file: File) {
-  if (file.size > MAX_IMPORT_BYTES) throw new Error('DOCX exceeds the 200 MiB file limit.')
+export async function inspectOfficeArchive(file: File, format: 'DOCX' | 'XLSX') {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error(format + ' exceeds the 200 MiB file limit.')
   const buffer = await file.arrayBuffer(), view = new DataView(buffer)
-  if (view.byteLength < 22 || view.getUint32(0, true) !== 0x04034b50) throw new Error('Not a readable DOCX archive. Password-protected files must be unlocked in Word first.')
+  if (view.byteLength < 22 || view.getUint32(0, true) !== 0x04034b50) throw new Error('Not a readable ' + format + ' archive. Unlock password-protected files first.')
   // Inspect ZIP central directory sizes before allowing decompression.
   let eocd = -1
   for (let i = view.byteLength - 22; i >= Math.max(0, view.byteLength - 65557); i--) if (view.getUint32(i,true) === 0x06054b50) { eocd=i; break }
-  if (eocd < 0) throw new Error('The DOCX archive is incomplete.')
+  if (eocd < 0) throw new Error('The ' + format + ' archive is incomplete.')
   const count = view.getUint16(eocd+10,true), start = view.getUint32(eocd+16,true)
-  if (count > 50000 || count === 65535) throw new Error('DOCX archive contains too many entries.')
+  if (count > 50000 || count === 65535) throw new Error(format + ' archive contains too many entries.')
   let cursor=start, total=0
   for (let i=0; i<count; i++) {
-    if (cursor+46>eocd || view.getUint32(cursor,true)!==0x02014b50) throw new Error('Invalid DOCX archive directory.')
-    if (view.getUint16(cursor+8,true)&1) throw new Error('Encrypted DOCX entries are not supported. Save an unlocked copy.')
+    if (cursor+46>eocd || view.getUint32(cursor,true)!==0x02014b50) throw new Error('Invalid ' + format + ' archive directory.')
+    if (view.getUint16(cursor+8,true)&1) throw new Error('Encrypted ' + format + ' entries are not supported. Save an unlocked copy.')
     total+=view.getUint32(cursor+24,true)
-    if(total>MAX_EXPANDED_DOCX_BYTES) throw new Error('Expanded DOCX exceeds 512 MiB. Reduce embedded content before importing.')
+    if(total>MAX_EXPANDED_DOCX_BYTES) throw new Error('Expanded ' + format + ' exceeds 512 MiB. Reduce embedded content before importing.')
     cursor+=46+view.getUint16(cursor+28,true)+view.getUint16(cursor+30,true)+view.getUint16(cursor+32,true)
   }
+  return buffer
+}
+export async function inspectDocx(file: File) {
+  const buffer = await inspectOfficeArchive(file,'DOCX')
   const {default: JSZip} = await import('jszip')
   const zip = await JSZip.loadAsync(buffer)
   if (!zip.file('word/document.xml')) throw new Error('This archive is not a Word DOCX document.')

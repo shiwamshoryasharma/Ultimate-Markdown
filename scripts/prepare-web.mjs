@@ -1,6 +1,7 @@
 import { access, cp, lstat, realpath, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeOfflineWorker } from './offline.mjs'
 import { packageExtension } from './package-extension.mjs'
 
 const project = await realpath(fileURLToPath(new URL('../', import.meta.url)))
@@ -14,6 +15,7 @@ const existing = await lstat(target).catch(error => { if (error.code !== 'ENOENT
 if (existing && (!existing.isDirectory() || existing.isSymbolicLink() || await realpath(target) !== target)) {
   throw new Error('Refusing to replace a linked or non-directory web path.')
 }
+await writeOfflineWorker(source)
 // web is generated output. Remove old hashed assets only after validating paths.
 await rm(target, { recursive: true, force: true })
 await cp(source, target, { recursive: true })

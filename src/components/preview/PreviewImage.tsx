@@ -57,8 +57,9 @@ export function PreviewImage({ src, alt, node: _node, ...rest }: ImgProps & Extr
     return <span className={styles.placeholder} aria-hidden="true" />
   }
 
-  const picture = <img {...rest} src={resolvedSrc} alt={alt} loading="lazy" className={styles.image} onError={() => setResult({ src: src || '', path: documentPath, workspace, missing: true })} />
-  if (linked) return picture
+  const compact = Number(rest.width) > 0 && Number(rest.width) <= 32 || src?.startsWith('data:image/svg+xml;') && !alt
+  const picture = <img {...rest} src={resolvedSrc} alt={alt} loading="lazy" className={compact ? styles.icon : styles.image} onError={() => setResult({ src: src || '', path: documentPath, workspace, missing: true })} />
+  if (linked || compact) return picture
   return <span className="um-image-card">
     <button ref={trigger} type="button" className="um-image-card__open" aria-label={`Expand image: ${alt || 'Untitled image'}`} onClick={() => setViewing(true)}>{picture}<span className="um-image-card__badge"><Maximize2 size={14} />Expand image</span></button>
     {captions && alt && <span className="um-image-card__caption">{alt}</span>}

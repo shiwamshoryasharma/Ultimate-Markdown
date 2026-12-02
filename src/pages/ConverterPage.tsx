@@ -1,5 +1,5 @@
 import { Select } from '@/components/common/Select'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { Download, FileText, FolderOpen, ArrowUp, ArrowDown, Files, Type, Palette, Link2, PanelBottom, ScanEye, FileOutput, FileCode2, Table2, BookOpen, ShieldCheck } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
@@ -12,6 +12,7 @@ import { FONTS, validateConversion, type ConversionSettings, type OutputFormat }
 import { buildExportModel, collectDocuments, plainText, type ExportModel, type MissingDocumentLink } from '@/services/conversion/model'
 import { LinkRepairs } from '@/components/converter/LinkRepairs'
 import { standaloneHtml } from '@/services/conversion/html'
+import { workbookMedia } from '@/services/conversion/workbookMedia'
 import { extractTables } from '@/services/conversion/xlsx'
 import { downloadBinaryFile, downloadTextFile } from '@/utils/downloadFile'
 import { DesignControls } from '@/components/converter/DesignControls'
@@ -74,7 +75,8 @@ export function ConverterPage() {
   const html = useMemo(() => model && !invalid ? standaloneHtml(model, s) : '', [model, s, invalid])
   const txt = useMemo(() => model?.documents.map((doc) => plainText(doc.tree)).join('\n\n') ?? '', [model])
   const styled = ['pdf', 'docx', 'html'].includes(s.format)
-  const disabledReason = invalid ?? (!model?.documents.length ? 'Choose a source document.' : s.format === 'xlsx' && !tables.length ? 'No tables detected in the selected documents.' : '')
+  const looseImages = useMemo(() => model ? workbookMedia(model).loose : [], [model])
+  const disabledReason = invalid ?? (!model?.documents.length ? 'Choose a source document.' : s.format === 'xlsx' && !tables.length && !looseImages.length ? 'No tables detected in the selected documents.' : '')
   const set = <K extends keyof ConversionSettings>(key: K, value: ConversionSettings[K]) => update({ [key]: value })
   const reorder = (index: number, delta: number) => {
     const next = [...selected]; const other = index + delta
@@ -96,7 +98,7 @@ export function ConverterPage() {
     finally { setBusy(false) }
   }
   return <AppShell topBar={<TopAppBar />}><div className={styles.root}>
-    <div className={styles.heading}><div><span className={styles.eyebrow}>YOUR WORDS, READY TO SHARE</span><h1>Convert document</h1><p>1. Choose documents. 2. Pick a design. 3. Preview and export.</p></div><span className={styles.privacy}><ShieldCheck size={14} aria-hidden="true" />Processed in your browser</span></div>
+    <div className={styles.heading}><div><span className={styles.eyebrow}>YOUR WORDS, READY TO SHARE</span><h1>Convert document</h1><p>1. Choose documents. 2. Pick a design. 3. Preview and export.</p><Link to="/import">Convert a file to Markdown</Link></div><span className={styles.privacy}><ShieldCheck size={14} aria-hidden="true" />Processed in your browser</span></div>
     <div className={styles.layout}><aside className={styles.controls} aria-label="Conversion settings">
       <section className={styles.group}><h2><FileOutput aria-hidden="true" />Output</h2><div className={styles.formats} role="group" aria-label="Output format">{FORMATS.map((format) => <button type="button" key={format} data-format={format} aria-pressed={s.format === format} onClick={() => set('format', format)}>{format === 'xlsx' ? <Table2 aria-hidden="true" /> : format === 'html' ? <FileCode2 aria-hidden="true" /> : <FileText aria-hidden="true" />}{format.toUpperCase()}</button>)}</div><label>Export filename<input value={filename} onChange={(e) => setFilename(e.target.value)} /><small>Download name only; never inserted into document content.</small></label></section>
       <nav className={styles.settingTabs} aria-label="Converter settings">{(['source', 'design', 'layout', 'more'] as const).map((tab) => <button type="button" key={tab} aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === 'source' ? <Files /> : tab === 'design' ? <Palette /> : tab === 'layout' ? <BookOpen /> : <PanelBottom />}{tab === 'more' ? 'Options' : tab[0].toUpperCase() + tab.slice(1)}</button>)}</nav>
@@ -122,7 +124,7 @@ export function ConverterPage() {
       {s.format === 'html' && <p className={styles.previewNote}>Standalone HTML. Page numbers are calculated when printed in a compatible browser.</p>}
       {(error || wsError || docError) && <p className={styles.error} role="alert">{error || wsError || docError}</p>}
       {loading ? <div className={styles.empty} role="status">Preparing documents…</div> : disabledReason ? <div className={styles.empty}>{disabledReason}</div> : model && <>
-        {['pdf', 'docx'].includes(s.format) ? <PagedPreview model={model} settings={s} onReady={setPreview} /> : s.format === 'txt' ? <pre className={styles.textPreview}>{txt}</pre> : s.format === 'xlsx' ? <div className={styles.sheets}>{tables.map((rows, i) => <section key={i}><h3>Table {i + 1}</h3><table><tbody>{rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{cell}</td>)}</tr>)}</tbody></table></section>)}</div> : <iframe title="Export document preview" sandbox="" srcDoc={html} className={styles.previewFrame} />}
+        {['pdf', 'docx'].includes(s.format) ? <PagedPreview model={model} settings={s} onReady={setPreview} /> : s.format === 'txt' ? <pre className={styles.textPreview}>{txt}</pre> : s.format === 'xlsx' ? <div className={styles.sheets}>{tables.map((rows, i) => <section key={i}><h3>Table {i + 1}</h3><table><tbody>{rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{cell}</td>)}</tr>)}</tbody></table></section>)}{looseImages.length > 0 && <section><h3>Images</h3>{looseImages.map(image => <p key={image.row}>{image.label}</p>)}</section>}</div> : <iframe title="Export document preview" sandbox="" srcDoc={html} className={styles.previewFrame} />}
       </>}
       {!!model?.warnings.length && <details className={styles.warnings}><summary>{model.warnings.length} document warning{model.warnings.length === 1 ? '' : 's'}</summary><ul>{model.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></details>}
       <div className={styles.exportBar}><span role="status">{notice || (s.format === 'xlsx' ? 'One worksheet per table. Cell values are preserved as text.' : 'Source files remain unchanged.')}</span><Button variant="filled" icon={<Download />} disabled={!!disabledReason || loading || busy || (s.format === 'pdf' && (preview?.model !== model || preview?.settings !== s))} onClick={() => void doExport()}>{busy ? 'Exporting…' : s.format === 'pdf' ? 'Print / Save PDF' : `Export ${s.format.toUpperCase()}`}</Button></div>

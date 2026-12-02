@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Ultimate Markdown",
+  "short_name": "Ultimate MD",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#191b29",
+  "background_color": "#191b29",
+  "icons": [
+    { "src": "./icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

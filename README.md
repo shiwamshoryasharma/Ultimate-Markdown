@@ -170,7 +170,14 @@ This mapping only activates when the complete four-file set is present and the o
 
 </details>
 
-## Import webpages, HTML and Word
+## Import webpages and local files
+
+In **Import**, choose **PDF** for a document with selectable text, **Plain text** for a UTF-8 TXT file, or **Excel workbook** to turn each populated worksheet into a Markdown table. Review the result and choose **Download .md** or **Open in editor**. Scanned PDF pages need OCR first. Excel imports use displayed cell values.
+
+The editor toolbar’s **Tool icon** menu inserts a portable image. Content logos and geometric SVG icons are retained during HTML import. In a Markdown table headed **Tool**, recognized CAD labels with a leading space placeholder get a matching symbol. A standalone link to an image file or an `images.openai.com` inline image displays a linked preview. Word embeds available image bytes, and Excel places thumbnails in their table cells with a separate sheet for other images.
+
+On phones, primary navigation sits at the bottom. Tablets use a side rail. To install the app, open **Settings → Appearance → Install Ultimate Markdown**. The installed app caches its application files for offline editing. Remote media and URL import need network access.
+
 
 Choose **Import** in the navigation. **Web Page** uses the **Ultimate Markdown URL Import companion extension** in Chrome or Edge. Install it once using **Download extension** and the instructions on the Import screen. Paste a URL, approve **Allow for this visit** in the extension window, then select **Convert to Markdown**. The extension downloads the HTML directly on your device, and the existing browser pipeline prepares the preview and Markdown. There is no download backend, account, API key or provider configuration. If a website refuses access, requires login or provides no readable HTML, use **Import saved or pasted HTML**; its source URL is retained for relative links and images.
 

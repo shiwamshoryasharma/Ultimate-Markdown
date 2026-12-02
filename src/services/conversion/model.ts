@@ -5,6 +5,7 @@ import remarkMath from 'remark-math'
 import remarkBreaks from 'remark-breaks'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkRehype from 'remark-rehype'
+import { documentMedia } from '@/services/markdown/media'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import rehypeHighlight from 'rehype-highlight'
@@ -21,6 +22,7 @@ import { markdownSanitizeSchema } from '@/services/markdown/sanitizeSchema'
 import { documentStylePlugin } from '@/services/markdown/documentStyles'
 import { isRemoteUrl, markdownTarget } from '@/services/markdown/documentLinks'
 import { readNavigation } from '@/services/markdown/navigationPlugin'
+import { readImage } from '@/services/markdown/readImage'
 import { slugify } from '@/services/markdown/slug'
 
 export interface SourceDocument { embeddedAssets?: Record<string,string>; id: string; path: string; content: string; assetWorkspace?: Workspace | null; standalone?: boolean }
@@ -38,7 +40,7 @@ export function nodeText(node: Root | RootContent): string {
 export function parseDocument(content: string, scope: string): { tree: Root; css: string } {
   let css = ''
   const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkBreaks).use(remarkFrontmatter)
-    .use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw)
+    .use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(documentMedia)
     .use(documentStylePlugin, { scope: `#${scope}`, collect: (value: string) => { css = value } })
     .use(rehypeSanitize, markdownSanitizeSchema).use(rehypeHighlight).use(rehypeKatex)
   const tree = processor.runSync(processor.parse(content)) as Root
@@ -128,7 +130,8 @@ export async function buildExportModel(sources: SourceDocument[], settings: Conv
         node.properties.id = `${doc.scope}-${raw}`; idMap.set(raw, String(node.properties.id))
       }
     })
-    const pending: Promise<void>[] = []
+    const pending: (() => Promise<void>)[] = []
+    let remoteCount = 0, remoteBytes = 0
     walkElements(doc.tree, (node, parent) => {
       if (node.tagName === 'a' && typeof node.properties.href === 'string') {
         const href = node.properties.href
@@ -152,14 +155,29 @@ export async function buildExportModel(sources: SourceDocument[], settings: Conv
       if (['img', 'video', 'audio', 'source'].includes(node.tagName) && typeof node.properties.src === 'string') {
         const src = node.properties.src
         const key = `${doc.path}::${src}`
-        if (!assets.has(key)) assets.set(key, doc.embeddedAssets?.[src] ? Promise.resolve(doc.embeddedAssets[src]) : embedAsset(doc.assetWorkspace === undefined ? workspace : doc.assetWorkspace, doc.path, src))
-        pending.push(assets.get(key)!.then((data) => {
+        pending.push(async () => {
+          if (!assets.has(key)) {
+            const remoteImage = node.tagName === 'img' && /^https?:\/\//i.test(src)
+            const load = async () => {
+              if (doc.embeddedAssets?.[src]) return doc.embeddedAssets[src]
+              if (!remoteImage) return embedAsset(doc.assetWorkspace === undefined ? workspace : doc.assetWorkspace, doc.path, src)
+              if (++remoteCount > 60 || remoteBytes >= 8 * 1024 * 1024) return null
+              const data = await readImage(src,new AbortController().signal).catch(() => null)
+              remoteBytes += data?.length ?? 0
+              return remoteBytes <= 8 * 1024 * 1024 ? data : null
+            }
+            assets.set(key,load())
+          }
+          const data = await assets.get(key)
           if (data) node.properties.src = data
           else { warnings.push(`Asset not embedded: ${src} (${doc.path}).`); if (!isRemoteUrl(src)) { node.tagName = 'span'; node.properties = {}; node.children = [{ type: 'text', value: `[Missing media: ${src}]` }] } }
-        }))
+        })
       }
     })
-    await Promise.all(pending)
+    let cursor = 0
+    await Promise.all(Array.from({length:Math.min(4,pending.length)},async () => {
+      while (cursor < pending.length) await pending[cursor++]()
+    }))
     removeBlocks(doc.tree, navigation)
   }
   return { documents, warnings: [...new Set(warnings)] }

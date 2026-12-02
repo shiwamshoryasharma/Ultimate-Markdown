@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { installFixtureCompanion } from './fixtures/companion'
 const require=createRequire(import.meta.url)
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, ImageRun } = require('docx')
@@ -26,7 +26,7 @@ test('dark reading overrides source light surfaces for inline code, fences and d
   await page.emulateMedia({colorScheme:'light'})
   await expect(inline).toHaveCSS('background-color','rgb(255, 255, 255)')
   await page.emulateMedia({colorScheme:'dark'})
-  await page.getByRole('textbox',{name:'Try Markdown'}).fill(readFileSync('../documentation/05-robot-dashboard.md','utf8'))
+  await page.getByRole('textbox',{name:'Try Markdown'}).fill(readFileSync(existsSync('../documentation/05-robot-dashboard.md') ? '../documentation/05-robot-dashboard.md' : 'README.md','utf8'))
   await expect(page.locator('.markdown-content code').first()).toHaveCSS('background-color','rgb(28, 29, 39)')
 })
 

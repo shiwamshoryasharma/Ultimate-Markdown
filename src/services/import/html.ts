@@ -1,3 +1,4 @@
+import { svgImage } from '@/services/markdown/svgImage'
 import DOMPurify from 'dompurify'
 import TurndownService from 'turndown'
 import type { ImportedDocument, ImportBlock, ImportBlockType } from '@/types/import'
@@ -10,7 +11,7 @@ export function safeImportHtml(html: string): string {
   // Read modern image candidates from sanitized, detached HTML before removing
   // loading hints. No source scripts/styles or custom elements are activated.
   const sanitized = DOMPurify.sanitize(html, {
-    USE_PROFILES: { html: true, mathMl: true },
+    USE_PROFILES: { html: true, mathMl: true, svg: true },
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'form', 'button', 'textarea', 'select', 'video', 'audio'],
     FORBID_CONTENTS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'button', 'textarea', 'select', 'video', 'audio'],
     FORBID_ATTR: ['style', 'autofocus', 'formaction', 'background'],
@@ -18,6 +19,14 @@ export function safeImportHtml(html: string): string {
     ALLOW_DATA_ATTR: false,
   })
   const parsed=new DOMParser().parseFromString(sanitized,'text/html')
+  for (const svg of parsed.querySelectorAll('svg')) {
+    const src = svgImage(svg)
+    if (!src) { svg.remove(); continue }
+    const img = parsed.createElement('img')
+    img.src = src
+    img.alt = svg.getAttribute('aria-label') || svg.querySelector('title')?.textContent || ''
+    svg.replaceWith(img)
+  }
   for(const img of parsed.querySelectorAll('img')) {
     const srcset=img.getAttribute('data-srcset') || img.getAttribute('srcset') || img.closest('picture')?.querySelector('source[srcset]')?.getAttribute('srcset') || ''
     const candidates=srcset.split(',').map(part=>{const [url,hint]=part.trim().split(/\s+/);return {url,size:parseFloat(hint)||1}}).filter(c=>c.url).sort((a,b)=>b.size-a.size)
@@ -113,7 +122,7 @@ export function parseHtml(html: string, source: ImportedDocument['source'], opti
   root.querySelectorAll('a[aria-label="Navigate to header"], a[aria-label="Link to this heading"], a.header-anchor, a.heading-anchor').forEach(el=>el.remove())
   root.querySelectorAll('a').forEach(el=>{if(/^is this page helpful\??$/i.test(el.textContent?.trim()||''))el.remove()})
   if (removed) warnings.push(`${removed} navigation/control elements removed. Original view retains the safe source representation.`)
-  const title = root.querySelector('h1')?.textContent?.trim() || parsed.querySelector('title')?.textContent?.trim() || source.name.replace(/\.(html?|docx)$/i,'') || 'Imported document'
+  const title = root.querySelector('h1')?.textContent?.trim() || parsed.querySelector('title')?.textContent?.trim() || source.name.replace(/\.(html?|docx|xlsx|txt|pdf)$/i,'') || 'Imported document'
   const slugs = new Map<string,number>(), ids = new Map<string,string>()
   root.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(el => { const slug = slugify(el.textContent ?? '', slugs); const old = el.id || el.closest('section[id]')?.id; if (old) ids.set(old, slug) })
   for (const a of root.querySelectorAll('a[href]')) {
@@ -124,9 +133,9 @@ export function parseHtml(html: string, source: ImportedDocument['source'], opti
   root.querySelectorAll('img').forEach(img => {
     if (!options.includeImages) { img.remove(); return }
     const src = img.getAttribute('src') || ''
-    if(img.matches('[aria-hidden="true"],.icon,.logo,.avatar')) {img.remove();return}
+
     if (source.url && src && !src.startsWith('data:')) { try { img.setAttribute('src', new URL(src, source.url).href) } catch { /* validation below */ } }
-    if (src.startsWith('data:') && !/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(src)) { img.removeAttribute('src'); warnings.push('Unsupported embedded image removed; use PNG, JPEG, GIF or WebP.') }
+    if (src.startsWith('data:') && !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,/i.test(src)) { img.removeAttribute('src'); warnings.push('Unsupported embedded image removed; use PNG, JPEG, GIF or WebP.') }
   })
   const td = converter(), id = crypto.randomUUID(), blocks: ImportBlock[] = []
   const add = (el: Element, type: ImportBlockType) => {
@@ -137,7 +146,7 @@ export function parseHtml(html: string, source: ImportedDocument['source'], opti
     const images = [...(el.tagName === 'IMG' ? [el] : []), ...el.querySelectorAll('img')]
     for (const img of images) {
       const src = img.getAttribute('src') ?? ''
-      if (!src || !/^(https?:|data:image\/(png|jpeg|gif|webp);base64,)/i.test(src)) notes.push('Unresolved local image: ' + (src || '(missing source)') + '. Attach its image files or edit the path.')
+      if (!src || !/^(https?:|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,)/i.test(src)) notes.push('Unresolved local image: ' + (src || '(missing source)') + '. Attach its image files or edit the path.')
       if (!img.getAttribute('alt')) notes.push('Image has no alternative text.')
       if (!img.closest('figure')?.querySelector('figcaption')) notes.push('Image has no caption; add one if needed.')
     }

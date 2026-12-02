@@ -9,7 +9,7 @@ const word=await Packer.toBuffer(new Document({sections:[{children:[new Paragrap
 
 // A plain static server: no Vite and no SPA fallback to hide broken URLs.
 const root = fileURLToPath(new URL('../web/', import.meta.url))
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' }
+const types = { '.webmanifest':'application/manifest+json', '.mjs':'text/javascript', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' }
 const server = createServer(async (request, response) => {
   try {
     let name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
@@ -67,6 +67,35 @@ try {
     await expect(page.locator('.markdown-content')).toContainText('Bundled Word worker')
     await page.getByRole('link',{name:'Ultimate Markdown home',exact:true}).click()
     await expect(page.getByRole('heading',{name:'From Markdown to ready to share.'})).toBeVisible()
+    const pdfPage = await browser.newPage()
+    await pdfPage.setContent('<p>Production PDF sample</p>')
+    const pdf = await pdfPage.pdf()
+    await pdfPage.close()
+    await page.getByRole('link',{name:'Import',exact:true}).click()
+    await page.reload()
+    await page.getByRole('button',{name:'PDF',exact:true}).click()
+    await page.getByLabel('Choose PDF',{exact:true}).setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:pdf})
+    await page.getByRole('button',{name:'Parse & review'}).click()
+    await expect(page.locator('.markdown-content')).toContainText('Production PDF sample')
+    await page.getByRole('link',{name:'Home',exact:true}).click()
+    const metadata = await page.evaluate(async () => {
+      const link = document.querySelector('link[rel="manifest"]')
+      const manifest = await (await fetch(link.href)).json()
+      const ready = await navigator.serviceWorker.ready
+      return {manifest,scope:ready.scope,manifestURL:link.href}
+    })
+    expect(metadata.scope).toBe(origin + base)
+    expect(new URL(metadata.manifest.start_url,metadata.manifestURL).href).toBe(origin + base)
+    for (const icon of metadata.manifest.icons) expect((await page.request.get(new URL(icon.src,metadata.manifestURL).href)).ok()).toBe(true)
+    await page.evaluate(async () => {
+      if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))
+    })
+    await page.context().setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading',{name:'From Markdown to ready to share.'})).toBeVisible()
+    await page.getByRole('link',{name:'Import',exact:true}).click()
+    await expect(page.getByRole('heading',{name:'Import to Markdown'})).toBeVisible()
+    await page.context().setOffline(false)
     expect(errors).toEqual([])
     await page.close()
     console.log(`PASS: ${base} — Home, assets, hash navigation/refresh, Find, bundled paginator, HTML/DOCX workers and Markdown download.`)

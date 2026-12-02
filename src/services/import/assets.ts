@@ -2,15 +2,8 @@ import { downloadResource } from './remote'
 import type { ImportedDocument } from '@/types/import'
 import { parseDocument, walkElements } from '@/services/conversion/model'
 
-const MAX_IMAGE=2*1024*1024, MAX_TOTAL=8*1024*1024
-async function readImage(url:string,signal:AbortSignal):Promise<string> {
-  const response=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])})
-  if(!response.ok||!/^image\/(png|jpeg|gif|webp)(;|$)/i.test(response.headers.get('content-type')||'')){await response.body?.cancel();throw new Error('Image bytes unavailable')}
-  const reader=response.body?.getReader(),chunks:Uint8Array<ArrayBuffer>[]=[];let size=0
-  if(reader)try{while(true){const{done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_IMAGE){await reader.cancel();throw new Error('Image size limit')}chunks.push(new Uint8Array(value))}}finally{reader.releaseLock()}
-  const blob=new Blob(chunks,{type:response.headers.get('content-type')!.split(';')[0]})
-  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})
-}
+import { readImage } from '@/services/markdown/readImage'
+const MAX_TOTAL=8*1024*1024
 /** Optional export copies. Markdown always keeps the resolved remote URL, even
  * when the source prevents downloading bytes. Display uses the normal image element. */
 export async function resolveImportAssets(documents:ImportedDocument[],signal:AbortSignal) {

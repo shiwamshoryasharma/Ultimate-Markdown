@@ -22,3 +22,4 @@
   border-right: none;
   padding-right: 0;
 }
+.toolbar select { flex: 0 0 auto; max-width: 96px; padding: 4px; color: var(--um-text-secondary); background: var(--um-surface); border: 1px solid var(--um-outline-variant); border-radius: 8px; }

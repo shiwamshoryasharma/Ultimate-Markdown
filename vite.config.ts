@@ -7,6 +7,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   // Portable across project Pages paths and custom domains.
   base: './',
+  // Warm the file importers before an active review can be interrupted by a dev reload.
+  optimizeDeps: { include: ['htmlparser2', '@xmldom/xmldom', 'mammoth', 'jszip', 'xlsx', 'pdfjs-dist'] },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] })

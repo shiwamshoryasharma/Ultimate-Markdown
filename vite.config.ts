@@ -8,7 +8,7 @@ export default defineConfig({
   // Portable across project Pages paths and custom domains.
   base: './',
   // Warm the file importers before an active review can be interrupted by a dev reload.
-  optimizeDeps: { include: ['htmlparser2', '@xmldom/xmldom', 'mammoth', 'jszip', 'xlsx', 'pdfjs-dist'] },
+  optimizeDeps: { include: ['htmlparser2', '@xmldom/xmldom', 'mammoth', 'jszip', 'xlsx', 'pdfjs-dist', 'tesseract.js'] },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] })

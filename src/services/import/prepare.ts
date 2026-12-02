@@ -1,5 +1,5 @@
 import type { DocxMapping } from '@/types/import'
-export type ImportJob = {kind:'html';file:Blob}|{kind:'docx';file:File;mappings:DocxMapping[];includeImages:boolean}
+export type ImportJob = {kind:'html';file:Blob}|{kind:'docx';file:File;mappings:DocxMapping[];includeImages:boolean}|{kind:'xlsx';file:File}|{kind:'doc';file:File}|{kind:'txt';file:File}
 export interface PreparedImport {html:string;styles?:string[];messages?:string[]}
 
 /** Dedicated, disposable worker: cancellation also stops CPU-heavy parsing. */

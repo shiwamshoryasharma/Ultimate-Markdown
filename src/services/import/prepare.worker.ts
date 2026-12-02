@@ -30,7 +30,11 @@ self.onmessage=async(event:MessageEvent<ImportJob>)=>{
   try {
     const job=event.data
     if(job.file.size>MAX_IMPORT_BYTES)throw new Error('This file exceeds the 200 MiB import limit.')
-    const result=job.kind==='html'?await prepareHtml(job.file):await (await import('./docxCore')).convertDocx(job.file,job.mappings,job.includeImages)
+    const result=job.kind==='html'?await prepareHtml(job.file)
+      :job.kind==='xlsx'?{html:await (await import('./workbook')).workbookHtml(job.file)}
+      :job.kind==='txt'?{html:await (await import('./textHtml')).plainTextHtml(job.file)}
+      :job.kind==='doc'?{html:await (await import('./legacyDoc')).legacyDocHtml(job.file)}
+      :await (await import('./docxCore')).convertDocx(job.file,job.mappings,job.includeImages)
     self.postMessage({result})
   }catch(error){self.postMessage({error:error instanceof Error?error.message:'Could not prepare this document.'})}
 }

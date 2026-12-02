@@ -29,11 +29,18 @@ export interface ExportSettings {
   showPageNumbers: boolean
 }
 
+/** Local persistence is opt-in: document text is only kept on this device when the user turns these on. */
+export interface StorageSettings {
+  keepDrafts: boolean
+  keepHistory: boolean
+}
+
 export interface AppSettings {
   theme: ThemeMode
   editor: EditorSettings
   preview: PreviewSettings
   export: ExportSettings
+  storage: StorageSettings
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -60,4 +67,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
     documentTitle: '',
     showPageNumbers: true,
   },
+  storage: { keepDrafts: false, keepHistory: false },
 }

@@ -112,7 +112,7 @@ Opening the entire folder also makes those relative image paths available. Attac
 
 ### 4. Style and convert
 
-Open **Converter**, choose **PDF**, **DOCX**, **HTML**, **TXT**, or **XLSX**, then work through the settings:
+Open **Converter** for a card grid of every conversion. **Out of Markdown** cards (**PDF**, **DOCX**, **HTML**, **TXT**, **XLSX**) open the design and preview view, which also opens directly when you arrive from the editor (its **Export** button or the Converter tab). Then work through the settings:
 
 | Tab | Controls |
 | :--- | :--- |
@@ -172,7 +172,7 @@ This mapping only activates when the complete four-file set is present and the o
 
 ## Import webpages and local files
 
-In **Import**, choose **PDF**, **Word Document** (DOCX, or legacy DOC), **Excel workbook**, **Plain text** or **HTML**. Review the result and choose **Download .md** or **Open in editor**.
+In **Converter**, the **Into Markdown** cards open one focused conversion each (**All conversions** returns to the grid; the full multi-source workbench remains at the `/import` address). Choose **PDF**, **Word Document** (DOCX, or legacy DOC), **Excel workbook**, **Plain text** or **HTML**. Review the result and choose **Download .md** or **Open in editor**.
 
 | Source | What is kept |
 | :--- | :--- |
@@ -197,7 +197,7 @@ On phones, primary navigation sits at the bottom (and steps aside while the on-s
 **Install as an app (PWA).** Chrome, Edge and Android show an **Install** button in the top bar when the browser allows it; on iPhone and iPad a one-time hint explains **Share → Add to Home Screen**. The web manifest provides standard and maskable icons, standalone display and shortcuts to Workspace, Import and Converter. Application files are cached for offline use and the OCR engine is cached the first time it is used. When a new version is deployed it downloads in the background and an **Update ready** notice lets you reload when convenient (it asks first if you have unsaved work). Only static application files are cached — never your documents, imports or any network response from other sites. Remote media and URL import need network access.
 
 
-Choose **Import** in the navigation. For **Web Page**, paste a URL and select **Convert to Markdown**; nothing has to be installed. The app tries, in order: the companion extension (only if you installed it), a direct request (works when the site allows cross-origin reads), this host's own `api/fetch.mjs` function (included for Vercel; it accepts only public http(s) hosts, checks every redirect and resolved address against private ranges, and only answers same-origin requests), and finally a public web relay unless you turned it off. No credentials are ever sent. The browser pipeline then prepares the preview and Markdown. If a website refuses access, requires login or provides no readable HTML, use **Import saved or pasted HTML**; its source URL is retained for relative links and images.
+Open **Converter** and choose **Web page to Markdown**. For **Web Page**, paste a URL and select **Convert to Markdown**; nothing has to be installed. The app tries, in order: the companion extension (only if you installed it), a direct request (works when the site allows cross-origin reads), this host's own `api/fetch.mjs` function (included for Vercel; it accepts only public http(s) hosts, checks every redirect and resolved address against private ranges, and only answers same-origin requests), and finally a public web relay unless you turned it off. No credentials are ever sent. The browser pipeline then prepares the preview and Markdown. If a website refuses access, requires login or provides no readable HTML, use **Import saved or pasted HTML**; its source URL is retained for relative links and images.
 
 **HTML** accepts pasted markup or an uploaded `.html`/`.htm` file, an optional source URL, and matching local image attachments. **Word Document** parses DOCX locally, including embedded raster images and Word styles. Neither requires the extension or URL permission. Change style mappings and explicitly reparse when needed. **Documentation Site** discovers a bounded set of same-domain pages through the approved extension session, lets you select them, and retains their chosen order.
 

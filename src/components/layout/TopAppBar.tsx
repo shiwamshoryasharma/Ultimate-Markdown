@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { Command, Download, FileEdit, FileInput, LayoutGrid, RefreshCw, Settings } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Command, Download, FileEdit, LayoutGrid, RefreshCw, Settings } from 'lucide-react'
 import clsx from 'clsx'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { canPrompt, installApp } from '@/services/install'
@@ -10,7 +10,6 @@ import styles from './TopAppBar.module.css'
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: LayoutGrid, end: true },
   { to: '/workspace', label: 'Workspace', icon: FileEdit, end: false },
-  { to: '/import', label: 'Import', icon: FileInput, end: false },
   { to: '/converter', label: 'Converter', icon: RefreshCw, end: false },
 ]
 
@@ -32,6 +31,7 @@ interface TopAppBarProps {
 }
 
 export function TopAppBar({ actions }: TopAppBarProps) {
+  const { pathname } = useLocation()
   return (
     <header className={clsx(styles.bar, actions && styles.dense)}>
       <Link to="/" className={styles.brand} aria-label="Ultimate Markdown home">
@@ -46,7 +46,9 @@ export function TopAppBar({ actions }: TopAppBarProps) {
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) => clsx(styles.navItem, isActive && styles.navItemActive)}
+            // Arriving at the converter from the editor opens the export design view directly.
+            state={to === '/converter' ? { fromEditor: pathname.startsWith('/workspace') } : undefined}
+            className={({ isActive }) => clsx(styles.navItem, (isActive || (to === '/converter' && pathname === '/import')) && styles.navItemActive)}
           >
             <Icon />
             <span>{label}</span>

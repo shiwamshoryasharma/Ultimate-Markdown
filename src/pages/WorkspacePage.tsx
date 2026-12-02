@@ -1,6 +1,6 @@
 import { isDocumentDirty } from '@/types/document'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { EditorView } from '@codemirror/view'
 import {
   BookOpen,
@@ -16,6 +16,7 @@ import {
   PanelLeft,
   PanelRight,
   Rows3,
+  Share2,
   Save,
   SquareSplitHorizontal,
 } from 'lucide-react'
@@ -151,6 +152,7 @@ export function WorkspacePage() {
     window.addEventListener('um-import-into-editor', open)
     return () => window.removeEventListener('um-import-into-editor', open)
   }, [])
+  const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement)
   useEffect(() => {
@@ -239,6 +241,7 @@ export function WorkspacePage() {
       <IconButton icon={<FileInput />} label="Import PDF, Word, Excel or HTML into the editor" onClick={() => importInput.current?.click()} />
       <input ref={importInput} type="file" hidden multiple accept=".pdf,.doc,.docx,.xlsx,.xlsm,.html,.htm" onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void importIntoEditor(files) }} />
       {activeDocument && !readerMode && <IconButton icon={copied ? <Check /> : <Copy />} label={copied ? 'Copied Markdown' : 'Copy Markdown'} onClick={() => void copyMarkdown()} />}
+      {activeDocument && !readerMode && <IconButton icon={<Share2 />} label="Export this document (PDF, Word, HTML, Excel, text)" onClick={() => navigate('/converter?mode=export', { state: { fromEditor: true } })} />}
       {document.fullscreenEnabled && <IconButton icon={fullscreen ? <Minimize2 /> : <Maximize2 />} label={fullscreen ? 'Exit full screen (Ctrl+Alt+F)' : 'Full screen (Ctrl+Alt+F)'} active={fullscreen} onClick={toggleFullscreen} />}
       <IconButton icon={<BookOpen />} label={readerMode ? 'Exit reader mode' : 'Reader mode'} active={readerMode} onClick={() => (readerMode ? exitReaderMode() : setReaderMode(true))} />
       {activeDocument && !readerMode && (

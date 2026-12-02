@@ -5,7 +5,7 @@ import { authorizeExtension, getExtensionStatus } from '@/services/import/extens
 import { resolveImportAssets } from '@/services/import/assets'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FileCode2, FileText, Globe, Network, BookOpen, Sheet, AlignLeft } from 'lucide-react'
+import { SOURCES, sourceById, type SourceId } from './sourceList'
 import { parseHtml, canonicalUrl, MAX_HTML_BYTES } from '@/services/import/html'
 import { LOCAL_EXTENSIONS } from '@/services/import/fileKinds'
 import { convertFiles } from '@/services/import/convertFiles'
@@ -16,20 +16,13 @@ import { useImportStore } from '@/stores/importStore'
 import { DEFAULT_DOCX_MAPPINGS, type CrawlOptions, type DiscoveredPage } from '@/types/import'
 import styles from './Import.module.css'
 
-const sources = [
-  {id:'url',name:'Web Page',detail:'Extract an article or documentation page.',icon:Globe},
-  {id:'site',name:'Documentation Site',detail:'Discover connected pages and choose what to import.',icon:Network},
-  {id:'docx',name:'Word Document',detail:'Import DOCX structure, styles and images, or text from legacy DOC.',icon:FileText},
-  {id:'html',name:'HTML',detail:'Paste HTML or open a saved page.',icon:FileCode2},
-  {id:'pdf',name:'PDF',detail:'Headings, lists and links; scanned pages use on-device OCR.',icon:BookOpen},
-  {id:'xlsx',name:'Excel workbook',detail:'Convert worksheet values to Markdown tables.',icon:Sheet},
-  {id:'txt',name:'Plain text',detail:'Keep paragraphs and line breaks.',icon:AlignLeft},
-] as const
-export function ImportSource() {
+const sources = SOURCES
+/** `only` focuses the form on one conversion (opened from the converter hub) and hides the source switcher. */
+export function ImportSource({ only }: { only?: SourceId } = {}) {
   const confirm=useConfirmation()
   const [params]=useSearchParams()
   // The landing page deep-links to a source, e.g. /import?source=pdf
-  const [kind,setKind]=useState<typeof sources[number]['id']>(()=>sources.find(item=>item.id===params.get('source'))?.id??'url')
+  const [kind,setKind]=useState<SourceId>(()=>only??sourceById(params.get('source'))?.id??'url')
   const [url,setUrl]=useState(''), [html,setHtml]=useState(''), [files,setFiles]=useState<File[]>([]), [dragging,setDragging]=useState(false)
   const file=files[0]??null
   const [images,setImages]=useState<File[]>([]), [busy,setBusy]=useState(false), [error,setError]=useState('')
@@ -137,7 +130,7 @@ export function ImportSource() {
     if(autoStart.current && (files.length||url.trim()) && !busy) { autoStart.current=false; void run(parse) }
   })
   return <section className={styles.source} aria-label="Import sources" data-dragging={dragging} onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setDragging(true)}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setDragging(false)}} onDrop={drop}>
-    <div className={styles.sourceCards}>{sources.map(({id,name,detail,icon:Icon})=><button key={id} type="button" aria-pressed={kind===id} disabled={busy} onClick={()=>{setKind(id);setFiles([]);setError('');setPages([])}}><Icon size={23}/><strong>{name}</strong><small>{detail}</small></button>)}</div>
+    {!only&&<div className={styles.sourceCards}>{sources.map(({id,name,detail,icon:Icon})=><button key={id} type="button" aria-pressed={kind===id} disabled={busy} onClick={()=>{setKind(id);setFiles([]);setError('');setPages([])}}><Icon size={23}/><strong>{name}</strong><small>{detail}</small></button>)}</div>}
     {(kind==='url'||kind==='site')&&<ExtensionAccess/>}
     <div className={styles.form} data-kind={kind}>
       {(kind==='url'||kind==='site'||kind==='html')&&<label>{kind==='html'?'Source URL (optional, resolves relative links)':'Page URL'}<input type="url" value={url} placeholder="https://docs.example.com/guide/" onPaste={e=>requestOnPaste(e.clipboardData.getData('text'))} onChange={e=>{setUrl(e.target.value);setPages([])}} disabled={busy}/></label>}

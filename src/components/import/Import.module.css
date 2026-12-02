@@ -63,7 +63,7 @@
 .historyActions{display:flex;gap:2px;flex:none}
 @media(pointer:coarse){.history .quietButton{min-width:44px;min-height:44px}}
 @media(pointer:coarse){.extensionAccess a,.form small a{display:inline-flex;align-items:center;min-height:40px}.page summary{min-height:40px;display:flex;align-items:center}}
-.historyEnable{align-self:flex-start;border:1px solid var(--um-outline)!important;color:var(--um-primary)!important;background:var(--um-surface-container)!important}.historyEnable:hover{border-color:var(--um-primary)!important}
+.historyEnable{align-self:flex-start;border:1px solid var(--um-outline)!important;color:var(--um-primary)!important;background:var(--um-surface-container)!important}.historyEnable:hover{background:var(--um-primary-container)!important}
 .progress{display:grid;gap:8px;margin-top:4px}.progress small{color:var(--um-text-secondary);font-size:12px;overflow-wrap:anywhere}
 .track{height:6px;border-radius:999px;background:var(--um-surface-container-high);overflow:hidden}.fill{display:block;height:100%;width:var(--um-progress,35%);border-radius:inherit;background:linear-gradient(90deg,var(--um-primary),var(--um-secondary));transition:width .25s var(--um-ease-standard)}
 .track[data-indeterminate=true] .fill{width:38%;animation:slide 1.2s var(--um-ease-standard) infinite}
@@ -77,7 +77,7 @@
 .page{background:radial-gradient(900px 320px at 50% -80px,color-mix(in srgb,var(--um-primary) 9%,transparent),transparent 70%),var(--um-bg)}
 .heading h1{letter-spacing:-.04em;font-weight:700}
 .sourceCards button{background:var(--um-surface);border:1px solid var(--um-outline);box-shadow:var(--um-elevation-1);transition:transform .16s var(--um-ease-standard),box-shadow .16s var(--um-ease-standard),border-color .16s,background-color .16s}
-.sourceCards button:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--um-elevation-2);border-color:color-mix(in srgb,var(--um-primary) 45%,var(--um-outline))}
+.sourceCards button:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--um-elevation-2);background:var(--um-surface-container)}
 .sourceCards button[aria-pressed=true]{border-color:var(--um-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--um-primary) 16%,transparent),var(--um-elevation-2)}
 .sourceCards button svg{padding:0}
 .form,.extensionAccess,.history{box-shadow:var(--um-elevation-2);border-color:var(--um-outline-variant)}
@@ -98,3 +98,5 @@
 .accessSteps summary{font-size:12px;font-weight:600}.accessSteps ol{margin:8px 0 4px;padding-left:20px;font-size:12px}.accessSteps li{margin:5px 0}.accessSteps p{font-size:12px}
 .extensionAccess>[role=alert]{grid-column:1/-1;color:var(--um-danger)}
 @media(max-width:640px){.extensionAccess{grid-template-columns:auto 1fr}.extensionActions{grid-column:1/-1;justify-content:flex-start}}
+
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;padding:6px 10px 6px 8px;border-radius:10px;color:var(--um-text-secondary);font-size:13px;font-weight:600;text-decoration:none}.back:hover{background:var(--um-surface-container-high);color:var(--um-text)}

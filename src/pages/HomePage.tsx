@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlignLeft, ArrowRight, BookOpen, Check, Clock, Code2, Command, FilePlus2, FileInput, FileText, FolderOpen, Globe, Layers, ListTree, Palette, PenLine, ShieldCheck, Sparkles, Table2, UploadCloud, Eye, WifiOff, ClipboardPaste } from 'lucide-react'
+import { AlignLeft, ArrowRight, ScanText, BookOpen, Check, Clock, Code2, Command, FilePlus2, FileInput, FileText, FolderOpen, Globe, Layers, ListTree, Palette, PenLine, ShieldCheck, Sparkles, Table2, UploadCloud, Eye, WifiOff, ClipboardPaste } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { TopAppBar } from '@/components/layout/TopAppBar'
 import { MarkdownPreview } from '@/components/preview/MarkdownPreview'
@@ -52,7 +52,7 @@ export function HomePage() {
     store.updateContent(id, content ?? '')
     navigate('/workspace')
   }
-  const importAs = (source?: string) => navigate(source ? `/import?source=${source}` : '/import')
+  const importAs = (source?: string) => navigate(source ? `/converter?source=${source}` : '/converter')
   const picker = useRef<HTMLInputElement>(null)
   const [url, setUrl] = useState('')
   // Files go to Import and convert immediately; the page opens already set to the right source.
@@ -61,15 +61,15 @@ export function HomePage() {
     const format = formatOf(lead)
     const kind: ImportKind = format === 'doc' ? 'docx' : (format ?? 'txt')
     usePendingImportStore.getState().set({ files: files.filter(file => { const other = formatOf(file); return (other === 'doc' ? 'docx' : other) === kind }), kind })
-    navigate('/import')
+    navigate(`/converter?source=${kind}`)
   }
   const submitUrl = (event: FormEvent) => {
     event.preventDefault()
     if (!url.trim()) return
     usePendingImportStore.getState().set({ files: [], kind: 'url', url: url.trim() })
-    navigate('/import')
+    navigate("/converter?source=url")
   }
-  const convert = (format: OutputFormat) => { useConversionStore.getState().update({ format }); navigate('/converter') }
+  const convert = (format: OutputFormat) => { useConversionStore.getState().update({ format }); navigate('/converter?mode=export') }
   const { dragActive, dragHandlers } = useFileDrop(async (data) => {
     const files = Array.from(data.files)
     const hasFolder = Array.from(data.items ?? []).some(item => item.webkitGetAsEntry?.()?.isDirectory)
@@ -85,24 +85,35 @@ export function HomePage() {
   }
   return <AppShell topBar={<TopAppBar />}><div className={styles.root} {...dragHandlers}><div className={styles.scroll}>
     <section className={styles.stage}>
-      <span className={styles.pill}><ShieldCheck size={15} />Private by design · Works offline · No account</span>
-      <h1>Every document,<br />one <em>Markdown</em> workspace.</h1>
-      <p className={styles.lead}>Turn PDFs, Word, Excel and web pages into clean Markdown. Write with a live preview and a command palette. Share as Word, PDF and more, all in your browser.</p>
-      <div className={styles.dropCard} aria-label="Convert to Markdown" role="region">
-        <div className={styles.dropIcon}><FileInput size={26} /></div>
-        <strong>Drop a file to convert it to Markdown</strong>
-        <span className={styles.dropTypes}>PDF · Word · Excel · HTML · Text</span>
-        <div className={styles.dropButtons}>
-          <button className={styles.primary} type="button" onClick={() => picker.current?.click()}><UploadCloud size={18} />Choose files</button>
-          <input ref={picker} type="file" hidden multiple accept=".pdf,.doc,.docx,.xlsx,.xlsm,.html,.htm,.txt,.text" aria-label="Choose files to convert" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) handOff(files) }} />
-          <span>or</span>
-          <form className={styles.urlRow} onSubmit={submitUrl}><Globe size={17} aria-hidden="true" /><input type="url" aria-label="Web page URL to convert" placeholder="Paste a web page address" value={url} onChange={event => setUrl(event.target.value)} /><button type="submit">Convert page</button></form>
-        </div>
-        <div className={styles.chips} aria-label="Conversion sources">{TO_MARKDOWN.map(({ source, badge, color, icon: Icon }) => <button key={source} type="button" style={{ '--tool-color': color } as CSSProperties} onClick={() => importAs(source)}><Icon size={15} />{badge}</button>)}</div>
+      <div className={styles.aurora} aria-hidden="true"><i /><i /><i /></div>
+      <div className={styles.stageCopy}>
+        <span className={styles.pill}><Sparkles size={14} />Convert · Write · Share, privately</span>
+        <h1>Every document,<br />one <em>Markdown</em> workspace.</h1>
+        <p className={styles.lead}>Turn PDFs, Word, Excel and web pages into clean Markdown. Write with a live preview and a command palette. Share as Word, PDF and more, all in your browser.</p>
+        <div className={styles.actions}><button className={styles.primary} type="button" onClick={() => void open()} disabled={ws.status === 'loading'}><UploadCloud size={19} />Open Markdown</button><button className={styles.secondary} type="button" onClick={() => void open(true)} disabled={ws.status === 'loading'}><FolderOpen size={19} />Open folder</button><button className={styles.secondary} type="button" onClick={() => create()}><FilePlus2 size={19} />Start writing</button></div>
+        <ul className={styles.trust}><li><ShieldCheck size={16} />Runs in your browser</li><li><WifiOff size={16} />Works offline</li><li><ScanText size={16} />On-device OCR</li></ul>
+        <div className={styles.helper}>Folder mode includes local images and follows Next links. Recent files: {recent.length ? recent.length : 'none yet'}.</div>
       </div>
-      <div className={styles.actions}><button className={styles.primary} type="button" onClick={() => void open()} disabled={ws.status === 'loading'}><UploadCloud size={19} />Open Markdown</button><button className={styles.secondary} type="button" onClick={() => void open(true)} disabled={ws.status === 'loading'}><FolderOpen size={19} />Open folder</button><button className={styles.secondary} type="button" onClick={() => create()}><FilePlus2 size={19} />Start writing</button></div>
-      <div className={styles.helper}>Folder mode includes local images and follows Next links. Recent files: {recent.length ? recent.length : 'none yet'}.</div>
+      <div className={styles.stageArt}>
+        <div className={styles.dropCard} aria-label="Convert to Markdown" role="region">
+          <div className={styles.dropIcon}><FileInput size={26} /></div>
+          <strong>Drop a file to convert it to Markdown</strong>
+          <span className={styles.dropTypes}>PDF · Word · Excel · HTML · Text</span>
+          <div className={styles.dropButtons}>
+            <button className={styles.primary} type="button" onClick={() => picker.current?.click()}><UploadCloud size={18} />Choose files</button>
+            <input ref={picker} type="file" hidden multiple accept=".pdf,.doc,.docx,.xlsx,.xlsm,.html,.htm,.txt,.text" aria-label="Choose files to convert" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) handOff(files) }} />
+            <span>or</span>
+            <form className={styles.urlRow} onSubmit={submitUrl}><Globe size={17} aria-hidden="true" /><input type="url" aria-label="Web page URL to convert" placeholder="Paste a web page address" value={url} onChange={event => setUrl(event.target.value)} /><button type="submit">Convert page</button></form>
+          </div>
+          <div className={styles.chips} aria-label="Conversion sources">{TO_MARKDOWN.map(({ source, badge, color, icon: Icon }) => <button key={source} type="button" style={{ '--tool-color': color } as CSSProperties} onClick={() => importAs(source)}><Icon size={15} />{badge}</button>)}</div>
+        </div>
+        <div className={styles.resultCard} aria-hidden="true">
+          <header><i /><i /><i /><span>quarterly-report.md</span><b>PDF → Markdown</b></header>
+          <pre><span className={styles.h}># Quarterly report</span>{'\n\n'}Revenue grew <span className={styles.b}>**18%**</span> year on year.{'\n\n'}<span className={styles.h}>## Highlights</span>{'\n'}<span className={styles.k}>-</span> New markets opened{'\n'}<span className={styles.k}>-</span> Churn down to 2.1%{'\n\n'}<span className={styles.k}>|</span> Region <span className={styles.k}>|</span> Total <span className={styles.k}>|</span></pre>
+        </div>
+      </div>
     </section>
+    <div className={styles.marquee} aria-hidden="true"><div>{[0, 1].map(round => <span key={round}>{['PDF', 'DOCX', 'XLSX', 'HTML', 'TXT', 'URL', 'MARKDOWN', 'DOC', 'OCR'].map(label => <em key={label + round}>{label}</em>)}</span>)}</div></div>
     {(ws.error || message) && <Toast message={ws.error || message} onDismiss={() => { ws.clearError(); setMessage('') }} />}
     <section className={styles.section} aria-label="How it works"><div className={styles.centerHeading}><span className={styles.eyebrow}>ONE WORKFLOW, THREE STEPS</span><h2>Convert in. Write. Share out.</h2><p>Everything you need to move a document through Markdown, without leaving the page.</p></div>
       <div className={styles.bento}>

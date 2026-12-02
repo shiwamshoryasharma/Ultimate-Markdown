@@ -39,7 +39,7 @@ export function CommandPalette() {
     if (!open) return []
     const view = () => getEditorView()!
     const go = (path: string) => () => navigate(path)
-    const exportAs = (format: OutputFormat) => () => { useConversionStore.getState().update({ format }); navigate('/converter') }
+    const exportAs = (format: OutputFormat) => () => { useConversionStore.getState().update({ format }); navigate('/converter?mode=export') }
     const settings = useSettingsStore.getState()
     const edit = (fn: (view: NonNullable<ReturnType<typeof getEditorView>>) => void): Pick<Command, 'needsEditor' | 'run'> => ({ needsEditor: true, run: () => fn(view()) })
     const docs = useDocumentStore.getState()
@@ -47,19 +47,19 @@ export function CommandPalette() {
     const list: Command[] = [
       { id: 'go-home', group: 'Go to', title: 'Home', keywords: 'landing start', run: go('/') },
       { id: 'go-workspace', group: 'Go to', title: 'Workspace', keywords: 'editor write', run: go('/workspace') },
-      { id: 'go-import', group: 'Go to', title: 'Import and convert to Markdown', keywords: 'convert', run: go('/import') },
-      { id: 'go-converter', group: 'Go to', title: 'Converter (export Markdown)', keywords: 'export pdf docx', run: go('/converter') },
+      { id: 'go-import', group: 'Go to', title: 'All conversions (card grid)', keywords: 'convert import markdown', run: go('/converter') },
+      { id: 'go-converter', group: 'Go to', title: 'Export Markdown (design and preview)', keywords: 'converter pdf docx', run: go('/converter?mode=export') },
       { id: 'go-settings', group: 'Go to', title: 'Settings', keywords: 'preferences', run: go('/settings') },
       { id: 'new', group: 'File', title: 'New Markdown document', shortcut: 'Ctrl Alt N', keywords: 'create untitled', run: () => { docs.createNewDocument(); navigate('/workspace') } },
       { id: 'save', group: 'File', title: 'Save document', shortcut: 'Ctrl S', run: () => { const id = useDocumentStore.getState().activeId; if (id) void useDocumentStore.getState().saveDocument(id) } },
       { id: 'save-as', group: 'File', title: 'Save document as…', shortcut: 'Ctrl Shift S', run: () => { const id = useDocumentStore.getState().activeId; if (id) void useDocumentStore.getState().saveDocumentAs(id) } },
       { id: 'import-editor', group: 'Convert', title: 'Import a PDF, Word, Excel or HTML file into the editor', keywords: 'open convert document', run: () => { navigate('/workspace'); window.setTimeout(() => window.dispatchEvent(new Event('um-import-into-editor')), 150) } },
-      { id: 'cv-url', group: 'Convert', title: 'Convert a web page to Markdown', keywords: 'url website article', run: go('/import?source=url') },
-      { id: 'cv-pdf', group: 'Convert', title: 'Convert a PDF to Markdown', keywords: 'ocr scan', run: go('/import?source=pdf') },
-      { id: 'cv-docx', group: 'Convert', title: 'Convert Word (DOCX or DOC) to Markdown', run: go('/import?source=docx') },
-      { id: 'cv-xlsx', group: 'Convert', title: 'Convert Excel to Markdown tables', keywords: 'spreadsheet', run: go('/import?source=xlsx') },
-      { id: 'cv-html', group: 'Convert', title: 'Convert HTML to Markdown', run: go('/import?source=html') },
-      { id: 'cv-txt', group: 'Convert', title: 'Convert plain text to Markdown', run: go('/import?source=txt') },
+      { id: 'cv-url', group: 'Convert', title: 'Convert a web page to Markdown', keywords: 'url website article', run: go('/converter?source=url') },
+      { id: 'cv-pdf', group: 'Convert', title: 'Convert a PDF to Markdown', keywords: 'ocr scan', run: go('/converter?source=pdf') },
+      { id: 'cv-docx', group: 'Convert', title: 'Convert Word (DOCX or DOC) to Markdown', run: go('/converter?source=docx') },
+      { id: 'cv-xlsx', group: 'Convert', title: 'Convert Excel to Markdown tables', keywords: 'spreadsheet', run: go('/converter?source=xlsx') },
+      { id: 'cv-html', group: 'Convert', title: 'Convert HTML to Markdown', run: go('/converter?source=html') },
+      { id: 'cv-txt', group: 'Convert', title: 'Convert plain text to Markdown', run: go('/converter?source=txt') },
       { id: 'ex-pdf', group: 'Export', title: 'Export as PDF', run: exportAs('pdf') },
       { id: 'ex-docx', group: 'Export', title: 'Export as Word (DOCX)', run: exportAs('docx') },
       { id: 'ex-html', group: 'Export', title: 'Export as HTML', run: exportAs('html') },

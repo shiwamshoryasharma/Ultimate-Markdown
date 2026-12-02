@@ -16,7 +16,7 @@ export function useImportActions(session: ImportSession) {
     for(const source of sources.filter(s=>s.content.trim())) ids.push(addUnsavedDocument(source.path,source.content,source.embeddedAssets))
     store.setActiveDocument(ids[0])
     update({sourceMode:ids.length>1?'selected':'current'})
-    navigate(destination,{state:{sourceIds:ids}})
+    navigate(destination==='/converter'?'/converter?mode=export':destination,{state:{sourceIds:ids}})
   }
   const markdown=async()=>{
     setBusy(true);setError('')

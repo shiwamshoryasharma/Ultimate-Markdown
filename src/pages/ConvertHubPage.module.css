@@ -1,0 +1,22 @@
+.page { flex: 1; min-width: 0; overflow: auto; background: radial-gradient(900px 320px at 50% -80px, color-mix(in srgb, var(--um-primary) 9%, transparent), transparent 70%), var(--um-bg); }
+.container { max-width: 1180px; margin: 0 auto; padding: 40px 32px 64px; display: grid; gap: 40px; }
+.heading h1 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.04em; margin: 8px 0; }
+.heading p { color: var(--um-text-secondary); font-size: 15px; }
+.eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 0.14em; color: var(--um-primary); }
+.groupHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.groupHead h2 { font-size: 18px; }
+.groupHead span { font-size: 13px; color: var(--um-text-secondary); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.card { display: grid; align-content: start; gap: 6px; padding: 20px; text-align: left; color: var(--um-text); font: inherit; cursor: pointer; border: 1px solid var(--um-outline-variant); border-radius: 20px; background: var(--um-surface); box-shadow: var(--um-elevation-1); transition: transform 0.16s var(--um-ease-standard), box-shadow 0.16s var(--um-ease-standard), background-color 0.16s; }
+.card:hover { transform: translateY(-3px); box-shadow: var(--um-elevation-3); background: color-mix(in srgb, var(--card) 6%, var(--um-surface)); }
+.card:active { transform: translateY(-1px); }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 14px; color: var(--card); background: color-mix(in srgb, var(--card) 14%, var(--um-surface)); }
+.card strong { font-size: 15px; letter-spacing: -0.01em; }
+.card small { font-size: 12.5px; line-height: 1.55; color: var(--um-text-secondary); min-height: 38px; }
+.go { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; font-weight: 650; color: var(--card); }
+.go svg { transition: transform 0.16s var(--um-ease-standard); }
+.card:hover .go svg { transform: translateX(3px); }
+.editorCard { --card: var(--um-primary); }
+@media (max-width: 720px) { .container { padding: 24px 16px 40px; gap: 28px; } .groupHead { flex-direction: column; gap: 2px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .card { padding: 16px; } }
+@media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .card:hover, .card:active { transform: none; } }

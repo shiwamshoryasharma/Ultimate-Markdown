@@ -137,3 +137,19 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--um-primary) 20%,transparent);
 }
 .navItem:focus-visible { outline: 2px solid var(--um-primary); outline-offset: -2px; }
+
+/* Notches, rounded corners and the on-screen keyboard. */
+@media (max-width: 719px) {
+  .bar .nav { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  :global(html[data-keyboard='open']) .bar .nav { display: none; }
+}
+@media (min-width: 720px) and (max-width: 1079px), (min-width: 1080px) and (max-width: 1370px) and (pointer: coarse) {
+  .bar .nav { width: calc(80px + env(safe-area-inset-left)); padding-left: calc(5px + env(safe-area-inset-left)); }
+}
+.install{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--um-primary) 35%,transparent);background:var(--um-primary-container);color:var(--um-on-primary-container);font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background-color var(--um-duration-fast) var(--um-ease-standard),border-color var(--um-duration-fast) var(--um-ease-standard)}
+.install:hover{border-color:var(--um-primary)}.install svg{flex:none}
+@media(max-width:1080px){.install span{display:none}.install{padding:8px}}
+@media (pointer: coarse) {
+  .github { min-width: 40px; min-height: 40px; justify-content: center; }
+  .brand { min-width: 40px; min-height: 40px; justify-content: center; }
+}

@@ -36,3 +36,7 @@
   color: var(--um-primary);
   box-shadow: var(--um-elevation-1);
 }
+
+@media (pointer: coarse) {
+  .option { width: 40px; height: 40px; }
+}

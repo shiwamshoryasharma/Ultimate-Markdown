@@ -53,6 +53,8 @@ async function companionState(page: Page) {
 
 async function preventBackend(page: Page) {
   const requests: string[] = []
+  // Keep the suite hermetic: no relay or direct download may reach the real network.
+  await page.route(/corsproxy\.io|allorigins\.win|\.example\.(com|org)\//, route => route.abort())
   await page.route('**/api/import', async route => {
     requests.push(route.request().url())
     await route.fulfill({ status: 404, body: 'Static hosting has no import server.' })
